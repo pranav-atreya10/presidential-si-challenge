@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+/*
+  AutoPatch colors. Dark only.
+  - One accent: violet.
+  - --danger (red) is ONLY for the hacker / danger.
+  - --care (green) is ONLY for patient care that still works.
+*/
+:root {
+  --bg: #08090b;
+  --panel: #0e1013;
+  --line: rgb(255 255 255 / 0.1);
+  --line-strong: rgb(255 255 255 / 0.2);
+  --fg: #e8e9ec;
+  --muted: #9a9ea8;
+  --subtle: #62666f;
+  --accent: #8b7cff;
+  --accent-soft: rgb(139 124 255 / 0.14);
+  --danger: #ff5c5c;
+  --danger-soft: rgb(255 92 92 / 0.12);
+  --care: #3ddc97;
+  --care-soft: rgb(61 220 151 / 0.12);
+
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-care: var(--care);
+  --color-care-soft: var(--care-soft);
+
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+/* Gentle fade + rise on load. Off when the user asks for less motion. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rise-in {
+  animation: rise-in 520ms var(--ease-out) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in {
+    animation: none;
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "sample",
+  "mode": "attack",
+  "zones": ["guest_wifi", "front_desk", "nurse_station", "chart_server", "med_pump", "backup"],
+  "rules": [
+    {"id": "r1", "from": "front_desk", "to": "nurse_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r2", "from": "nurse_station", "to": "chart_server", "ports": [443, 443], "action": "allow"},
+    {"id": "r3", "from": "nurse_station", "to": "med_pump", "ports": [8443, 8443], "action": "allow"},
+    {"id": "r4", "from": "chart_server", "to": "backup", "ports": [1, 65535], "action": "allow"},
+    {"id": "r5", "from": "front_desk", "to": "chart_server", "ports": [443, 3389], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Nurses open patient charts", "from": "nurse_station", "to": "chart_server", "port": 443},
+    {"name": "Nurses control medicine pumps", "from": "nurse_station", "to": "med_pump", "port": 8443}
+  ],
+  "infected": "front_desk",
+  "protect": ["chart_server", "med_pump", "backup"]
+}
