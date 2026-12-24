@@ -1,0 +1,22 @@
+{
+  "id": "practice-06",
+  "mode": "attack",
+  "zones": ["hr_office", "pharmacy_db", "printer_room", "nurse_station", "front_desk", "med_pump"],
+  "rules": [
+    {"id": "r1", "from": "nurse_station", "to": "pharmacy_db", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r2", "from": "nurse_station", "to": "med_pump", "ports": [8443, 8443], "action": "allow"},
+    {"id": "r3", "from": "hr_office", "to": "nurse_station", "ports": [8443, 8443], "action": "block"},
+    {"id": "r4", "from": "nurse_station", "to": "med_pump", "ports": [873, 3282], "action": "allow"},
+    {"id": "r5", "from": "front_desk", "to": "pharmacy_db", "ports": [104, 104], "action": "allow"},
+    {"id": "r6", "from": "printer_room", "to": "nurse_station", "ports": [80, 80], "action": "allow"},
+    {"id": "r7", "from": "front_desk", "to": "hr_office", "ports": [5432, 5432], "action": "block"},
+    {"id": "r8", "from": "pharmacy_db", "to": "printer_room", "ports": [1, 65535], "action": "allow"},
+    {"id": "r9", "from": "printer_room", "to": "pharmacy_db", "ports": [1433, 3927], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Nurses check prescriptions", "from": "nurse_station", "to": "pharmacy_db", "port": 1433},
+    {"name": "Nurses control medicine pumps", "from": "nurse_station", "to": "med_pump", "port": 8443}
+  ],
+  "infected": "nurse_station",
+  "protect": ["pharmacy_db", "med_pump"]
+}

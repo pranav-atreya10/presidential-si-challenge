@@ -1,0 +1,27 @@
+{
+  "id": "practice-28",
+  "mode": "checkup",
+  "zones": ["surgery_suite", "imaging_server", "chart_server", "it_admin", "vendor_vpn", "billing", "front_desk", "guest_wifi", "nurse_station"],
+  "rules": [
+    {"id": "r1", "from": "surgery_suite", "to": "imaging_server", "ports": [1, 303], "action": "allow"},
+    {"id": "r2", "from": "nurse_station", "to": "chart_server", "ports": [234, 459], "action": "allow"},
+    {"id": "r3", "from": "guest_wifi", "to": "it_admin", "ports": [80, 80], "action": "allow"},
+    {"id": "r4", "from": "it_admin", "to": "nurse_station", "ports": [53, 53], "action": "allow"},
+    {"id": "r5", "from": "nurse_station", "to": "chart_server", "ports": [5432, 6993], "action": "allow"},
+    {"id": "r6", "from": "surgery_suite", "to": "front_desk", "ports": [873, 873], "action": "allow"},
+    {"id": "r7", "from": "surgery_suite", "to": "it_admin", "ports": [8080, 8323], "action": "allow"},
+    {"id": "r8", "from": "vendor_vpn", "to": "nurse_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r9", "from": "surgery_suite", "to": "chart_server", "ports": [2575, 2575], "action": "allow"},
+    {"id": "r10", "from": "vendor_vpn", "to": "guest_wifi", "ports": [2575, 2575], "action": "block"},
+    {"id": "r11", "from": "surgery_suite", "to": "nurse_station", "ports": [5432, 8393], "action": "allow"},
+    {"id": "r12", "from": "nurse_station", "to": "it_admin", "ports": [873, 873], "action": "allow"},
+    {"id": "r13", "from": "nurse_station", "to": "vendor_vpn", "ports": [873, 873], "action": "allow"},
+    {"id": "r14", "from": "guest_wifi", "to": "chart_server", "ports": [1, 65535], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104},
+    {"name": "Nurses open patient charts", "from": "nurse_station", "to": "chart_server", "port": 443}
+  ],
+  "infected": "guest_wifi",
+  "protect": ["imaging_server", "chart_server"]
+}

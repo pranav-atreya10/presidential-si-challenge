@@ -1,0 +1,24 @@
+{
+  "id": "practice-19",
+  "mode": "attack",
+  "zones": ["icu_monitors", "med_pump", "front_desk", "nurse_station", "it_admin", "hr_office", "icu_station", "chart_server", "backup"],
+  "rules": [
+    {"id": "r1", "from": "nurse_station", "to": "med_pump", "ports": [1, 65535], "action": "allow"},
+    {"id": "r2", "from": "chart_server", "to": "backup", "ports": [1, 65535], "action": "allow"},
+    {"id": "r3", "from": "icu_station", "to": "icu_monitors", "ports": [2551, 2816], "action": "allow"},
+    {"id": "r4", "from": "front_desk", "to": "it_admin", "ports": [1, 65535], "action": "allow"},
+    {"id": "r5", "from": "it_admin", "to": "med_pump", "ports": [1, 65535], "action": "allow"},
+    {"id": "r6", "from": "front_desk", "to": "icu_station", "ports": [8443, 8443], "action": "allow"},
+    {"id": "r7", "from": "chart_server", "to": "med_pump", "ports": [80, 80], "action": "allow"},
+    {"id": "r8", "from": "icu_monitors", "to": "icu_station", "ports": [2575, 2575], "action": "allow"},
+    {"id": "r9", "from": "hr_office", "to": "backup", "ports": [873, 873], "action": "block"},
+    {"id": "r10", "from": "front_desk", "to": "it_admin", "ports": [2575, 4165], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Nurses control medicine pumps", "from": "nurse_station", "to": "med_pump", "port": 8443},
+    {"name": "Patient charts copy to backup", "from": "chart_server", "to": "backup", "port": 873},
+    {"name": "ICU staff watch patient monitors", "from": "icu_station", "to": "icu_monitors", "port": 2575}
+  ],
+  "infected": "front_desk",
+  "protect": ["icu_monitors", "med_pump", "chart_server", "backup"]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "gate-11",
+  "mode": "attack",
+  "zones": ["vendor_vpn", "pharmacy_db", "pharmacy", "chart_server", "printer_room", "er_desk", "lab"],
+  "rules": [
+    {"id": "r1", "from": "pharmacy", "to": "pharmacy_db", "ports": [1432, 1679], "action": "allow"},
+    {"id": "r2", "from": "lab", "to": "chart_server", "ports": [213, 568], "action": "allow"},
+    {"id": "r3", "from": "er_desk", "to": "chart_server", "ports": [443, 443], "action": "allow"},
+    {"id": "r4", "from": "er_desk", "to": "chart_server", "ports": [2575, 2575], "action": "allow"},
+    {"id": "r5", "from": "chart_server", "to": "er_desk", "ports": [22, 22], "action": "allow"},
+    {"id": "r6", "from": "er_desk", "to": "chart_server", "ports": [8080, 8080], "action": "allow"},
+    {"id": "r7", "from": "pharmacy", "to": "vendor_vpn", "ports": [1, 65535], "action": "allow"},
+    {"id": "r8", "from": "lab", "to": "pharmacy", "ports": [8080, 8080], "action": "allow"},
+    {"id": "r9", "from": "lab", "to": "er_desk", "ports": [3389, 5058], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Pharmacy checks prescriptions", "from": "pharmacy", "to": "pharmacy_db", "port": 1433},
+    {"name": "Lab sends results to patient charts", "from": "lab", "to": "chart_server", "port": 443},
+    {"name": "ER staff open patient charts", "from": "er_desk", "to": "chart_server", "port": 443}
+  ],
+  "infected": "er_desk",
+  "protect": ["pharmacy_db", "chart_server"]
+}

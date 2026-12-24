@@ -1,0 +1,29 @@
+{
+  "id": "gate-16",
+  "mode": "attack",
+  "zones": ["icu_monitors", "icu_station", "lab", "pharmacy_db", "chart_server", "pharmacy", "lab_results_db", "hr_office"],
+  "rules": [
+    {"id": "r1", "from": "icu_station", "to": "icu_monitors", "ports": [1, 65535], "action": "allow"},
+    {"id": "r2", "from": "pharmacy", "to": "pharmacy_db", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r3", "from": "lab", "to": "chart_server", "ports": [443, 443], "action": "allow"},
+    {"id": "r4", "from": "icu_station", "to": "lab_results_db", "ports": [5432, 5432], "action": "block"},
+    {"id": "r5", "from": "lab", "to": "lab_results_db", "ports": [5432, 5432], "action": "allow"},
+    {"id": "r6", "from": "hr_office", "to": "pharmacy_db", "ports": [1, 65535], "action": "allow"},
+    {"id": "r7", "from": "icu_monitors", "to": "pharmacy_db", "ports": [445, 2292], "action": "allow"},
+    {"id": "r8", "from": "icu_station", "to": "chart_server", "ports": [104, 104], "action": "block"},
+    {"id": "r9", "from": "hr_office", "to": "chart_server", "ports": [8443, 10752], "action": "allow"},
+    {"id": "r10", "from": "lab_results_db", "to": "icu_station", "ports": [443, 2732], "action": "allow"},
+    {"id": "r11", "from": "lab_results_db", "to": "icu_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r12", "from": "hr_office", "to": "chart_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r13", "from": "lab_results_db", "to": "icu_monitors", "ports": [1, 65535], "action": "allow"},
+    {"id": "r14", "from": "icu_station", "to": "icu_monitors", "ports": [22, 946], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "ICU staff watch patient monitors", "from": "icu_station", "to": "icu_monitors", "port": 2575},
+    {"name": "Pharmacy checks prescriptions", "from": "pharmacy", "to": "pharmacy_db", "port": 1433},
+    {"name": "Lab sends results to patient charts", "from": "lab", "to": "chart_server", "port": 443},
+    {"name": "Lab saves test results", "from": "lab", "to": "lab_results_db", "port": 5432}
+  ],
+  "infected": "hr_office",
+  "protect": ["icu_monitors", "pharmacy_db", "chart_server", "lab_results_db"]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "gate-07",
+  "mode": "attack",
+  "zones": ["radiology", "imaging_server", "icu_monitors", "front_desk", "printer_room", "icu_station"],
+  "rules": [
+    {"id": "r1", "from": "icu_station", "to": "icu_monitors", "ports": [2575, 2575], "action": "allow"},
+    {"id": "r2", "from": "radiology", "to": "imaging_server", "ports": [1, 256], "action": "allow"},
+    {"id": "r3", "from": "printer_room", "to": "icu_monitors", "ports": [80, 80], "action": "allow"},
+    {"id": "r4", "from": "icu_station", "to": "radiology", "ports": [8443, 9106], "action": "allow"},
+    {"id": "r5", "from": "icu_station", "to": "radiology", "ports": [1, 65535], "action": "allow"},
+    {"id": "r6", "from": "radiology", "to": "printer_room", "ports": [8080, 8080], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "ICU staff watch patient monitors", "from": "icu_station", "to": "icu_monitors", "port": 2575},
+    {"name": "Radiology saves scans", "from": "radiology", "to": "imaging_server", "port": 104}
+  ],
+  "infected": "printer_room",
+  "protect": ["imaging_server", "icu_monitors"]
+}

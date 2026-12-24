@@ -1,0 +1,26 @@
+{
+  "id": "gate-14",
+  "mode": "attack",
+  "zones": ["radiology", "printer_room", "imaging_server", "icu_monitors", "chart_server", "backup", "icu_station", "nurse_station"],
+  "rules": [
+    {"id": "r1", "from": "radiology", "to": "imaging_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r2", "from": "nurse_station", "to": "chart_server", "ports": [443, 443], "action": "allow"},
+    {"id": "r3", "from": "chart_server", "to": "backup", "ports": [673, 1096], "action": "allow"},
+    {"id": "r4", "from": "imaging_server", "to": "icu_monitors", "ports": [22, 22], "action": "block"},
+    {"id": "r5", "from": "icu_station", "to": "icu_monitors", "ports": [1, 65535], "action": "allow"},
+    {"id": "r6", "from": "printer_room", "to": "icu_monitors", "ports": [80, 80], "action": "allow"},
+    {"id": "r7", "from": "icu_monitors", "to": "radiology", "ports": [1, 65535], "action": "allow"},
+    {"id": "r8", "from": "icu_station", "to": "printer_room", "ports": [3389, 3389], "action": "allow"},
+    {"id": "r9", "from": "imaging_server", "to": "radiology", "ports": [1433, 2089], "action": "allow"},
+    {"id": "r10", "from": "nurse_station", "to": "printer_room", "ports": [3389, 3389], "action": "allow"},
+    {"id": "r11", "from": "icu_monitors", "to": "chart_server", "ports": [443, 3170], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Radiology saves scans", "from": "radiology", "to": "imaging_server", "port": 104},
+    {"name": "Nurses open patient charts", "from": "nurse_station", "to": "chart_server", "port": 443},
+    {"name": "Patient charts copy to backup", "from": "chart_server", "to": "backup", "port": 873},
+    {"name": "ICU staff watch patient monitors", "from": "icu_station", "to": "icu_monitors", "port": 2575}
+  ],
+  "infected": "printer_room",
+  "protect": ["imaging_server", "icu_monitors", "chart_server", "backup"]
+}

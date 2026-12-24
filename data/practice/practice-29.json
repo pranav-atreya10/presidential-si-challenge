@@ -1,0 +1,30 @@
+{
+  "id": "practice-29",
+  "mode": "attack",
+  "zones": ["imaging_server", "radiology", "surgery_suite", "printer_room", "chart_server", "lab", "lab_results_db", "nurse_station", "hr_office"],
+  "rules": [
+    {"id": "r1", "from": "chart_server", "to": "lab_results_db", "ports": [443, 443], "action": "block"},
+    {"id": "r2", "from": "lab_results_db", "to": "printer_room", "ports": [8443, 8443], "action": "block"},
+    {"id": "r3", "from": "surgery_suite", "to": "imaging_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r4", "from": "nurse_station", "to": "chart_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r5", "from": "radiology", "to": "imaging_server", "ports": [1, 375], "action": "allow"},
+    {"id": "r6", "from": "lab", "to": "lab_results_db", "ports": [5432, 5432], "action": "allow"},
+    {"id": "r7", "from": "surgery_suite", "to": "chart_server", "ports": [873, 2118], "action": "allow"},
+    {"id": "r8", "from": "printer_room", "to": "surgery_suite", "ports": [873, 873], "action": "allow"},
+    {"id": "r9", "from": "printer_room", "to": "surgery_suite", "ports": [443, 1828], "action": "allow"},
+    {"id": "r10", "from": "lab_results_db", "to": "chart_server", "ports": [873, 873], "action": "allow"},
+    {"id": "r11", "from": "radiology", "to": "printer_room", "ports": [8080, 9371], "action": "allow"},
+    {"id": "r12", "from": "radiology", "to": "imaging_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r13", "from": "printer_room", "to": "hr_office", "ports": [25, 25], "action": "allow"},
+    {"id": "r14", "from": "lab_results_db", "to": "surgery_suite", "ports": [8443, 8443], "action": "allow"},
+    {"id": "r15", "from": "radiology", "to": "lab", "ports": [22, 1262], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104},
+    {"name": "Nurses open patient charts", "from": "nurse_station", "to": "chart_server", "port": 443},
+    {"name": "Radiology saves scans", "from": "radiology", "to": "imaging_server", "port": 104},
+    {"name": "Lab saves test results", "from": "lab", "to": "lab_results_db", "port": 5432}
+  ],
+  "infected": "surgery_suite",
+  "protect": ["imaging_server", "chart_server", "lab_results_db"]
+}

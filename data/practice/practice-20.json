@@ -1,0 +1,25 @@
+{
+  "id": "practice-20",
+  "mode": "attack",
+  "zones": ["lab", "it_admin", "radiology", "lab_results_db", "badge_system", "email_server", "imaging_server", "hr_office", "front_desk", "vendor_vpn"],
+  "rules": [
+    {"id": "r1", "from": "radiology", "to": "imaging_server", "ports": [104, 104], "action": "allow"},
+    {"id": "r2", "from": "lab", "to": "lab_results_db", "ports": [5432, 5432], "action": "allow"},
+    {"id": "r3", "from": "email_server", "to": "imaging_server", "ports": [53, 178], "action": "allow"},
+    {"id": "r4", "from": "front_desk", "to": "it_admin", "ports": [53, 53], "action": "allow"},
+    {"id": "r5", "from": "email_server", "to": "hr_office", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r6", "from": "it_admin", "to": "badge_system", "ports": [8443, 8443], "action": "allow"},
+    {"id": "r7", "from": "imaging_server", "to": "lab", "ports": [3389, 4290], "action": "allow"},
+    {"id": "r8", "from": "email_server", "to": "vendor_vpn", "ports": [1, 65535], "action": "allow"},
+    {"id": "r9", "from": "lab", "to": "it_admin", "ports": [873, 873], "action": "allow"},
+    {"id": "r10", "from": "hr_office", "to": "front_desk", "ports": [1, 65535], "action": "allow"},
+    {"id": "r11", "from": "lab_results_db", "to": "hr_office", "ports": [445, 445], "action": "allow"},
+    {"id": "r12", "from": "lab", "to": "radiology", "ports": [3389, 3886], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Radiology saves scans", "from": "radiology", "to": "imaging_server", "port": 104},
+    {"name": "Lab saves test results", "from": "lab", "to": "lab_results_db", "port": 5432}
+  ],
+  "infected": "email_server",
+  "protect": ["lab_results_db", "imaging_server"]
+}

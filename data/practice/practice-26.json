@@ -1,0 +1,30 @@
+{
+  "id": "practice-26",
+  "mode": "attack",
+  "zones": ["backup", "pharmacy_db", "chart_server", "surgery_suite", "printer_room", "pharmacy", "nurse_station", "imaging_server", "guest_wifi"],
+  "rules": [
+    {"id": "r1", "from": "surgery_suite", "to": "pharmacy_db", "ports": [3389, 3389], "action": "block"},
+    {"id": "r2", "from": "surgery_suite", "to": "imaging_server", "ports": [104, 104], "action": "allow"},
+    {"id": "r3", "from": "nurse_station", "to": "pharmacy_db", "ports": [1, 65535], "action": "allow"},
+    {"id": "r4", "from": "chart_server", "to": "backup", "ports": [614, 1266], "action": "allow"},
+    {"id": "r5", "from": "pharmacy", "to": "pharmacy_db", "ports": [1335, 1742], "action": "allow"},
+    {"id": "r6", "from": "printer_room", "to": "surgery_suite", "ports": [1, 65535], "action": "allow"},
+    {"id": "r7", "from": "surgery_suite", "to": "imaging_server", "ports": [443, 2023], "action": "allow"},
+    {"id": "r8", "from": "guest_wifi", "to": "surgery_suite", "ports": [443, 500], "action": "allow"},
+    {"id": "r9", "from": "backup", "to": "guest_wifi", "ports": [1, 65535], "action": "allow"},
+    {"id": "r10", "from": "pharmacy_db", "to": "printer_room", "ports": [1, 65535], "action": "allow"},
+    {"id": "r11", "from": "chart_server", "to": "pharmacy", "ports": [25, 25], "action": "allow"},
+    {"id": "r12", "from": "nurse_station", "to": "pharmacy", "ports": [80, 80], "action": "allow"},
+    {"id": "r13", "from": "nurse_station", "to": "printer_room", "ports": [80, 1747], "action": "allow"},
+    {"id": "r14", "from": "pharmacy", "to": "nurse_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r15", "from": "printer_room", "to": "imaging_server", "ports": [53, 2100], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104},
+    {"name": "Nurses check prescriptions", "from": "nurse_station", "to": "pharmacy_db", "port": 1433},
+    {"name": "Patient charts copy to backup", "from": "chart_server", "to": "backup", "port": 873},
+    {"name": "Pharmacy checks prescriptions", "from": "pharmacy", "to": "pharmacy_db", "port": 1433}
+  ],
+  "infected": "printer_room",
+  "protect": ["backup", "pharmacy_db", "chart_server", "imaging_server"]
+}

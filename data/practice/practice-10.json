@@ -1,0 +1,25 @@
+{
+  "id": "practice-10",
+  "mode": "attack",
+  "zones": ["printer_room", "er_desk", "nurse_station", "chart_server", "it_admin", "vendor_vpn", "badge_system", "hr_office"],
+  "rules": [
+    {"id": "r1", "from": "er_desk", "to": "chart_server", "ports": [443, 443], "action": "allow"},
+    {"id": "r2", "from": "nurse_station", "to": "chart_server", "ports": [443, 443], "action": "allow"},
+    {"id": "r3", "from": "it_admin", "to": "er_desk", "ports": [1, 65535], "action": "allow"},
+    {"id": "r4", "from": "er_desk", "to": "chart_server", "ports": [3389, 3389], "action": "allow"},
+    {"id": "r5", "from": "nurse_station", "to": "it_admin", "ports": [53, 53], "action": "allow"},
+    {"id": "r6", "from": "vendor_vpn", "to": "it_admin", "ports": [1, 65535], "action": "allow"},
+    {"id": "r7", "from": "hr_office", "to": "nurse_station", "ports": [80, 784], "action": "allow"},
+    {"id": "r8", "from": "nurse_station", "to": "hr_office", "ports": [104, 195], "action": "allow"},
+    {"id": "r9", "from": "nurse_station", "to": "badge_system", "ports": [2575, 2575], "action": "allow"},
+    {"id": "r10", "from": "vendor_vpn", "to": "badge_system", "ports": [1, 65535], "action": "allow"},
+    {"id": "r11", "from": "er_desk", "to": "printer_room", "ports": [1, 65535], "action": "allow"},
+    {"id": "r12", "from": "badge_system", "to": "printer_room", "ports": [22, 1951], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "ER staff open patient charts", "from": "er_desk", "to": "chart_server", "port": 443},
+    {"name": "Nurses open patient charts", "from": "nurse_station", "to": "chart_server", "port": 443}
+  ],
+  "infected": "it_admin",
+  "protect": ["chart_server"]
+}

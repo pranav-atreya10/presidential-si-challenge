@@ -1,0 +1,23 @@
+{
+  "id": "gate-19",
+  "mode": "attack",
+  "zones": ["vendor_vpn", "imaging_server", "surgery_suite", "badge_system", "chart_server", "nurse_station", "cafeteria_kiosk"],
+  "rules": [
+    {"id": "r1", "from": "surgery_suite", "to": "imaging_server", "ports": [1, 298], "action": "allow"},
+    {"id": "r2", "from": "nurse_station", "to": "chart_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r3", "from": "badge_system", "to": "surgery_suite", "ports": [445, 2630], "action": "allow"},
+    {"id": "r4", "from": "chart_server", "to": "cafeteria_kiosk", "ports": [443, 443], "action": "block"},
+    {"id": "r5", "from": "surgery_suite", "to": "imaging_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r6", "from": "surgery_suite", "to": "cafeteria_kiosk", "ports": [80, 1770], "action": "allow"},
+    {"id": "r7", "from": "vendor_vpn", "to": "imaging_server", "ports": [1433, 2897], "action": "allow"},
+    {"id": "r8", "from": "surgery_suite", "to": "badge_system", "ports": [873, 873], "action": "allow"},
+    {"id": "r9", "from": "cafeteria_kiosk", "to": "nurse_station", "ports": [8443, 9249], "action": "allow"},
+    {"id": "r10", "from": "badge_system", "to": "vendor_vpn", "ports": [1, 65535], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104},
+    {"name": "Nurses open patient charts", "from": "nurse_station", "to": "chart_server", "port": 443}
+  ],
+  "infected": "badge_system",
+  "protect": ["imaging_server", "chart_server"]
+}

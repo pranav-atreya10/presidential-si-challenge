@@ -1,0 +1,30 @@
+{
+  "id": "practice-21",
+  "mode": "attack",
+  "zones": ["lab", "icu_monitors", "imaging_server", "lab_results_db", "badge_system", "cafeteria_kiosk", "icu_station", "surgery_suite", "printer_room", "hr_office"],
+  "rules": [
+    {"id": "r1", "from": "icu_station", "to": "icu_monitors", "ports": [1, 65535], "action": "allow"},
+    {"id": "r2", "from": "surgery_suite", "to": "imaging_server", "ports": [104, 104], "action": "allow"},
+    {"id": "r3", "from": "lab", "to": "lab_results_db", "ports": [5432, 5432], "action": "allow"},
+    {"id": "r4", "from": "printer_room", "to": "hr_office", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r5", "from": "hr_office", "to": "icu_monitors", "ports": [445, 2279], "action": "allow"},
+    {"id": "r6", "from": "imaging_server", "to": "lab_results_db", "ports": [8443, 8443], "action": "allow"},
+    {"id": "r7", "from": "surgery_suite", "to": "lab", "ports": [1, 65535], "action": "allow"},
+    {"id": "r8", "from": "printer_room", "to": "hr_office", "ports": [1, 65535], "action": "allow"},
+    {"id": "r9", "from": "imaging_server", "to": "cafeteria_kiosk", "ports": [1, 65535], "action": "allow"},
+    {"id": "r10", "from": "badge_system", "to": "lab", "ports": [873, 1411], "action": "allow"},
+    {"id": "r11", "from": "printer_room", "to": "icu_monitors", "ports": [104, 636], "action": "allow"},
+    {"id": "r12", "from": "lab_results_db", "to": "icu_monitors", "ports": [1, 65535], "action": "allow"},
+    {"id": "r13", "from": "cafeteria_kiosk", "to": "hr_office", "ports": [443, 738], "action": "allow"},
+    {"id": "r14", "from": "cafeteria_kiosk", "to": "lab", "ports": [5432, 5432], "action": "block"},
+    {"id": "r15", "from": "printer_room", "to": "cafeteria_kiosk", "ports": [1433, 2272], "action": "allow"},
+    {"id": "r16", "from": "surgery_suite", "to": "hr_office", "ports": [1, 65535], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "ICU staff watch patient monitors", "from": "icu_station", "to": "icu_monitors", "port": 2575},
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104},
+    {"name": "Lab saves test results", "from": "lab", "to": "lab_results_db", "port": 5432}
+  ],
+  "infected": "printer_room",
+  "protect": ["icu_monitors", "imaging_server", "lab_results_db"]
+}

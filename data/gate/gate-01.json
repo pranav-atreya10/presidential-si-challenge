@@ -1,0 +1,25 @@
+{
+  "id": "gate-01",
+  "mode": "checkup",
+  "zones": ["badge_system", "vendor_vpn", "imaging_server", "radiology", "it_admin", "surgery_suite", "guest_wifi", "front_desk", "printer_room"],
+  "rules": [
+    {"id": "r1", "from": "surgery_suite", "to": "imaging_server", "ports": [104, 104], "action": "allow"},
+    {"id": "r2", "from": "radiology", "to": "imaging_server", "ports": [46, 252], "action": "allow"},
+    {"id": "r3", "from": "vendor_vpn", "to": "it_admin", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r4", "from": "it_admin", "to": "badge_system", "ports": [3389, 3389], "action": "allow"},
+    {"id": "r5", "from": "badge_system", "to": "imaging_server", "ports": [104, 703], "action": "allow"},
+    {"id": "r6", "from": "radiology", "to": "badge_system", "ports": [873, 873], "action": "block"},
+    {"id": "r7", "from": "radiology", "to": "surgery_suite", "ports": [1, 65535], "action": "allow"},
+    {"id": "r8", "from": "front_desk", "to": "guest_wifi", "ports": [3389, 3389], "action": "block"},
+    {"id": "r9", "from": "badge_system", "to": "radiology", "ports": [80, 80], "action": "allow"},
+    {"id": "r10", "from": "printer_room", "to": "surgery_suite", "ports": [2575, 2575], "action": "allow"},
+    {"id": "r11", "from": "guest_wifi", "to": "badge_system", "ports": [53, 2276], "action": "allow"},
+    {"id": "r12", "from": "vendor_vpn", "to": "badge_system", "ports": [1, 65535], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104},
+    {"name": "Radiology saves scans", "from": "radiology", "to": "imaging_server", "port": 104}
+  ],
+  "infected": "vendor_vpn",
+  "protect": ["imaging_server"]
+}

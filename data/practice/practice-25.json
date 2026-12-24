@@ -1,0 +1,23 @@
+{
+  "id": "practice-25",
+  "mode": "attack",
+  "zones": ["imaging_server", "lab", "guest_wifi", "lab_results_db", "radiology", "vendor_vpn"],
+  "rules": [
+    {"id": "r1", "from": "lab", "to": "lab_results_db", "ports": [5082, 5820], "action": "allow"},
+    {"id": "r2", "from": "radiology", "to": "imaging_server", "ports": [104, 104], "action": "allow"},
+    {"id": "r3", "from": "radiology", "to": "lab_results_db", "ports": [443, 443], "action": "allow"},
+    {"id": "r4", "from": "imaging_server", "to": "vendor_vpn", "ports": [443, 443], "action": "block"},
+    {"id": "r5", "from": "lab_results_db", "to": "radiology", "ports": [104, 104], "action": "allow"},
+    {"id": "r6", "from": "guest_wifi", "to": "lab_results_db", "ports": [53, 53], "action": "block"},
+    {"id": "r7", "from": "imaging_server", "to": "lab", "ports": [1, 65535], "action": "allow"},
+    {"id": "r8", "from": "vendor_vpn", "to": "lab", "ports": [104, 104], "action": "allow"},
+    {"id": "r9", "from": "guest_wifi", "to": "imaging_server", "ports": [3389, 3389], "action": "allow"},
+    {"id": "r10", "from": "imaging_server", "to": "lab_results_db", "ports": [1, 65535], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Lab saves test results", "from": "lab", "to": "lab_results_db", "port": 5432},
+    {"name": "Radiology saves scans", "from": "radiology", "to": "imaging_server", "port": 104}
+  ],
+  "infected": "radiology",
+  "protect": ["imaging_server", "lab_results_db"]
+}

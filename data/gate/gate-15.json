@@ -1,0 +1,28 @@
+{
+  "id": "gate-15",
+  "mode": "attack",
+  "zones": ["icu_monitors", "billing", "nurse_station", "lab", "icu_station", "chart_server", "pharmacy_db"],
+  "rules": [
+    {"id": "r1", "from": "icu_station", "to": "icu_monitors", "ports": [2575, 2575], "action": "allow"},
+    {"id": "r2", "from": "lab", "to": "chart_server", "ports": [438, 497], "action": "allow"},
+    {"id": "r3", "from": "nurse_station", "to": "pharmacy_db", "ports": [1360, 1563], "action": "allow"},
+    {"id": "r4", "from": "billing", "to": "icu_station", "ports": [3389, 5913], "action": "allow"},
+    {"id": "r5", "from": "icu_station", "to": "nurse_station", "ports": [445, 445], "action": "allow"},
+    {"id": "r6", "from": "nurse_station", "to": "pharmacy_db", "ports": [1, 65535], "action": "allow"},
+    {"id": "r7", "from": "icu_station", "to": "chart_server", "ports": [443, 443], "action": "block"},
+    {"id": "r8", "from": "pharmacy_db", "to": "icu_monitors", "ports": [873, 873], "action": "allow"},
+    {"id": "r9", "from": "icu_monitors", "to": "lab", "ports": [1, 65535], "action": "allow"},
+    {"id": "r10", "from": "billing", "to": "nurse_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r11", "from": "chart_server", "to": "lab", "ports": [873, 2316], "action": "allow"},
+    {"id": "r12", "from": "icu_monitors", "to": "chart_server", "ports": [25, 25], "action": "allow"},
+    {"id": "r13", "from": "icu_station", "to": "icu_monitors", "ports": [22, 22], "action": "block"},
+    {"id": "r14", "from": "billing", "to": "icu_station", "ports": [8080, 8685], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "ICU staff watch patient monitors", "from": "icu_station", "to": "icu_monitors", "port": 2575},
+    {"name": "Lab sends results to patient charts", "from": "lab", "to": "chart_server", "port": 443},
+    {"name": "Nurses check prescriptions", "from": "nurse_station", "to": "pharmacy_db", "port": 1433}
+  ],
+  "infected": "billing",
+  "protect": ["icu_monitors", "chart_server", "pharmacy_db"]
+}

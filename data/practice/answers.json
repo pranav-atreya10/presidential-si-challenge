@@ -1,0 +1,182 @@
+[
+  {
+    "id": "practice-01",
+    "mode": "attack",
+    "zones": 6,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-02",
+    "mode": "attack",
+    "zones": 9,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-03",
+    "mode": "attack",
+    "zones": 9,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-04",
+    "mode": "attack",
+    "zones": 10,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-05",
+    "mode": "attack",
+    "zones": 9,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-06",
+    "mode": "attack",
+    "zones": 6,
+    "has_safe_fix": false
+  },
+  {
+    "id": "practice-07",
+    "mode": "attack",
+    "zones": 8,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-08",
+    "mode": "checkup",
+    "zones": 9,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-09",
+    "mode": "attack",
+    "zones": 10,
+    "has_safe_fix": false
+  },
+  {
+    "id": "practice-10",
+    "mode": "attack",
+    "zones": 8,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-11",
+    "mode": "attack",
+    "zones": 7,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-12",
+    "mode": "attack",
+    "zones": 9,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-13",
+    "mode": "attack",
+    "zones": 7,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-14",
+    "mode": "attack",
+    "zones": 7,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-15",
+    "mode": "attack",
+    "zones": 7,
+    "has_safe_fix": false
+  },
+  {
+    "id": "practice-16",
+    "mode": "attack",
+    "zones": 10,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-17",
+    "mode": "attack",
+    "zones": 7,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-18",
+    "mode": "attack",
+    "zones": 6,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-19",
+    "mode": "attack",
+    "zones": 9,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-20",
+    "mode": "attack",
+    "zones": 10,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-21",
+    "mode": "attack",
+    "zones": 10,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-22",
+    "mode": "attack",
+    "zones": 8,
+    "has_safe_fix": false
+  },
+  {
+    "id": "practice-23",
+    "mode": "attack",
+    "zones": 8,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-24",
+    "mode": "attack",
+    "zones": 8,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-25",
+    "mode": "attack",
+    "zones": 6,
+    "has_safe_fix": false
+  },
+  {
+    "id": "practice-26",
+    "mode": "attack",
+    "zones": 9,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-27",
+    "mode": "attack",
+    "zones": 8,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-28",
+    "mode": "checkup",
+    "zones": 9,
+    "has_safe_fix": true
+  },
+  {
+    "id": "practice-29",
+    "mode": "attack",
+    "zones": 9,
+    "has_safe_fix": false
+  },
+  {
+    "id": "practice-30",
+    "mode": "attack",
+    "zones": 6,
+    "has_safe_fix": true
+  }
+]

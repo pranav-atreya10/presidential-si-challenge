@@ -1,0 +1,26 @@
+{
+  "id": "gate-03",
+  "mode": "attack",
+  "zones": ["icu_monitors", "chart_server", "guest_wifi", "backup", "lab_results_db", "lab", "front_desk", "icu_station"],
+  "rules": [
+    {"id": "r1", "from": "lab", "to": "lab_results_db", "ports": [5432, 5432], "action": "allow"},
+    {"id": "r2", "from": "icu_station", "to": "icu_monitors", "ports": [2575, 2575], "action": "allow"},
+    {"id": "r3", "from": "chart_server", "to": "backup", "ports": [873, 873], "action": "allow"},
+    {"id": "r4", "from": "front_desk", "to": "backup", "ports": [1, 65535], "action": "allow"},
+    {"id": "r5", "from": "lab_results_db", "to": "icu_monitors", "ports": [104, 2782], "action": "allow"},
+    {"id": "r6", "from": "lab_results_db", "to": "front_desk", "ports": [22, 2926], "action": "allow"},
+    {"id": "r7", "from": "guest_wifi", "to": "chart_server", "ports": [80, 771], "action": "allow"},
+    {"id": "r8", "from": "icu_monitors", "to": "icu_station", "ports": [80, 1196], "action": "allow"},
+    {"id": "r9", "from": "chart_server", "to": "lab_results_db", "ports": [22, 22], "action": "allow"},
+    {"id": "r10", "from": "guest_wifi", "to": "front_desk", "ports": [5432, 5995], "action": "allow"},
+    {"id": "r11", "from": "front_desk", "to": "icu_station", "ports": [22, 559], "action": "allow"},
+    {"id": "r12", "from": "backup", "to": "chart_server", "ports": [3389, 3389], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Lab saves test results", "from": "lab", "to": "lab_results_db", "port": 5432},
+    {"name": "ICU staff watch patient monitors", "from": "icu_station", "to": "icu_monitors", "port": 2575},
+    {"name": "Patient charts copy to backup", "from": "chart_server", "to": "backup", "port": 873}
+  ],
+  "infected": "front_desk",
+  "protect": ["icu_monitors", "chart_server", "backup", "lab_results_db"]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "practice-07",
+  "mode": "attack",
+  "zones": ["imaging_server", "pharmacy", "front_desk", "surgery_suite", "pharmacy_db", "hr_office", "badge_system", "printer_room"],
+  "rules": [
+    {"id": "r1", "from": "surgery_suite", "to": "imaging_server", "ports": [104, 104], "action": "allow"},
+    {"id": "r2", "from": "hr_office", "to": "badge_system", "ports": [8080, 8080], "action": "block"},
+    {"id": "r3", "from": "pharmacy", "to": "pharmacy_db", "ports": [1379, 1714], "action": "allow"},
+    {"id": "r4", "from": "pharmacy_db", "to": "badge_system", "ports": [5432, 5432], "action": "block"},
+    {"id": "r5", "from": "hr_office", "to": "pharmacy", "ports": [5432, 8036], "action": "allow"},
+    {"id": "r6", "from": "pharmacy", "to": "pharmacy_db", "ports": [53, 53], "action": "allow"},
+    {"id": "r7", "from": "hr_office", "to": "pharmacy", "ports": [873, 3826], "action": "allow"},
+    {"id": "r8", "from": "pharmacy", "to": "badge_system", "ports": [53, 2902], "action": "allow"},
+    {"id": "r9", "from": "imaging_server", "to": "pharmacy", "ports": [873, 873], "action": "allow"},
+    {"id": "r10", "from": "printer_room", "to": "front_desk", "ports": [873, 1055], "action": "allow"},
+    {"id": "r11", "from": "pharmacy", "to": "front_desk", "ports": [53, 2715], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104},
+    {"name": "Pharmacy checks prescriptions", "from": "pharmacy", "to": "pharmacy_db", "port": 1433}
+  ],
+  "infected": "hr_office",
+  "protect": ["imaging_server", "pharmacy_db"]
+}
