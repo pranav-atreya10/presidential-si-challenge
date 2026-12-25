@@ -1,0 +1,101 @@
+{
+  "model": "qwen3:4b",
+  "model_digest_prefix": "359d7dd4bcda",
+  "gate_size": 20,
+  "max_tries": 1,
+  "gate_data_commit": "354ab4861f3ba85d165e72e449cd7a82df36e9a4",
+  "engine_commit": "cd4f306c20de45e3c2839e35d679a7783c27dbe7",
+  "current": {
+    "version": 1,
+    "guidance": "",
+    "score": 5
+  },
+  "rounds": [
+    {
+      "version": 2,
+      "guidance": "For firewall rule containment, use known zones with explicit rule IDs, enforce first-match ordering, and define integer port ranges inclusively (e.g., 80-8080) to prevent rule overlap and ensure precise traffic filtering.",
+      "score": 5,
+      "before": 5,
+      "kept": false
+    },
+    {
+      "version": 3,
+      "guidance": "When a critical connection must traverse a firewall, identify the earliest safe cut point by checking the rule order. Start from the top of the rule set and find the first rule that allows the required traffic without blocking it. Ensure the rule explicitly permits the connection and has no overlapping rules. If the connection is blocked, move to the next rule. This ensures minimal disruption and precise containment.",
+      "score": 4,
+      "before": 5,
+      "kept": false
+    },
+    {
+      "version": 4,
+      "guidance": "For multiple independent paths to protected zones, validate the full overlay by ensuring all paths have unique rule IDs and explicit port ranges. Check rule order for first-match compliance, and confirm no overlapping rules exist across paths. Use the earliest safe cut point by scanning rules from top to bottom to find the first rule that permits the connection without blocking it.",
+      "score": 3,
+      "before": 5,
+      "kept": false
+    }
+  ],
+  "baseline_reused_from": "runs/lessons.json",
+  "model_requests": {
+    "gate_proposals": 60,
+    "guidance_rewrites": 5,
+    "duplicate_guidance_discarded": 2
+  },
+  "gate_results": {
+    "1": {
+      "safe_fixes": 5,
+      "passed_cases": [
+        "gate-06",
+        "gate-08",
+        "gate-13",
+        "gate-14",
+        "gate-19"
+      ],
+      "malformed_cases": [
+        "gate-03",
+        "gate-15"
+      ],
+      "elapsed_seconds": 218.464
+    },
+    "2": {
+      "safe_fixes": 5,
+      "passed_cases": [
+        "gate-03",
+        "gate-04",
+        "gate-08",
+        "gate-13",
+        "gate-14"
+      ],
+      "malformed_cases": [
+        "gate-01",
+        "gate-15",
+        "gate-18"
+      ],
+      "elapsed_seconds": 266.046
+    },
+    "3": {
+      "safe_fixes": 4,
+      "passed_cases": [
+        "gate-04",
+        "gate-06",
+        "gate-07",
+        "gate-13"
+      ],
+      "malformed_cases": [
+        "gate-14",
+        "gate-18"
+      ],
+      "elapsed_seconds": 235.154
+    },
+    "4": {
+      "safe_fixes": 3,
+      "passed_cases": [
+        "gate-08",
+        "gate-13",
+        "gate-14"
+      ],
+      "malformed_cases": [
+        "gate-11"
+      ],
+      "elapsed_seconds": 221.078
+    }
+  }
+}
