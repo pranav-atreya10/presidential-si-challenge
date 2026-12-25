@@ -84,3 +84,57 @@ body {
     animation: none;
   }
 }
+
+/* ---------- hospital map (P2) ---------- */
+
+/* Flat map: a small light dot travels each connection, from -> to. */
+@keyframes map-pulse {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+.map-pulse {
+  animation: map-pulse 3s linear infinite;
+}
+
+/* Hacked zone: slow, soft red breathing. */
+@keyframes map-breathe {
+  0%,
+  100% {
+    fill-opacity: 0.04;
+  }
+  50% {
+    fill-opacity: 0.16;
+  }
+}
+.map-breathe {
+  animation: map-breathe 3.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+/* Tooltip: quick fade so it feels instant. */
+@keyframes map-tip-in {
+  from {
+    opacity: 0;
+  }
+}
+.map-tip {
+  animation: map-tip-in 100ms var(--ease-out);
+}
+
+.hospital-map g[role="button"]:focus-visible rect:last-of-type {
+  stroke: var(--accent);
+  stroke-opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-pulse {
+    display: none;
+  }
+  .map-breathe,
+  .map-tip {
+    animation: none;
+  }
+}
