@@ -65,13 +65,18 @@ const STATS = [
   },
   {
     value: <CountUp to={410} />,
-    text: "healthcare ransomware attacks worldwide in the first half of 2026.",
+    text: "ransomware attacks on healthcare organizations worldwide in the first half of 2026, as tracked by Comparitech.",
     source: "Comparitech",
     href: "https://www.comparitech.com/news/healthcare-ransomware-roundup-h1-2026-stats-on-attacks-ransoms-and-data-breaches/",
   },
   {
-    value: <CountUp to={65} />,
-    text: "cyberattacks that disrupted patient care in the U.S. since 2022.",
+    value: (
+      <>
+        <span className="text-[0.45em] tracking-normal">at least </span>
+        <CountUp to={65} />
+      </>
+    ),
+    text: "times cyberattacks have disrupted patient care at U.S. hospitals since January 2022.",
     source: "HealthExec",
     href: "https://healthexec.com/topics/health-it/cybersecurity/cyberattacks-hospitals-have-disrupted-patient-care-65-times-2022-report-reveals",
   },
