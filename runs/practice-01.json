@@ -1,0 +1,31 @@
+{
+  "hospital": "practice-01",
+  "model": "qwen3:4b",
+  "instructions_version": 1,
+  "lessons_used": [],
+  "tries": [
+    {
+      "n": 1,
+      "new_rules": [],
+      "why": "Rejected malformed proposal: Unterminated string starting at: line 2 column 10 (char 11)",
+      "trapped": false,
+      "care_ok": true,
+      "hacker_paths": [
+        [
+          "badge_system",
+          "imaging_server"
+        ],
+        [
+          "badge_system",
+          "imaging_server",
+          "nurse_station",
+          "med_pump"
+        ]
+      ],
+      "broken_care": [],
+      "seconds": 57.245
+    }
+  ],
+  "result": "no_safe_fix",
+  "approval": "needs_person"
+}
