@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Inter_Tight, JetBrains_Mono } from "next/font/google";
 import SiteHeader from "@/components/SiteHeader";
-import ReplayLabel from "@/components/ReplayLabel";
+import PageLabel from "@/components/PageLabel";
 import { currentRun, currentRunIsReal } from "@/lib/currentRun";
+import { currentResults, currentResultsAreReal } from "@/lib/currentResults";
 import "./globals.css";
 
 const sans = Inter_Tight({
@@ -32,12 +33,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} h-full`}>
       <body className="flex min-h-full flex-col overflow-x-clip bg-bg text-fg">
-        {/* Sticky top bar. W6: the replay label is in it, so it is always visible
-            and never covers the replay buttons. It says TEST DATA until a real
-            run is picked in lib/currentRun.ts. */}
+        {/* Sticky top bar. W6: the honesty label is in it, so it is always
+            visible and never covers the replay buttons. It shows the replay
+            label on / and the results label on /results. Each says TEST DATA
+            until a real file is picked in lib/currentRun.ts or
+            lib/currentResults.ts. */}
         <div className="sticky top-0 z-50 bg-bg/90 backdrop-blur-sm">
           <SiteHeader />
-          <ReplayLabel isReal={currentRunIsReal} hospital={currentRun.hospital} model={currentRun.model} />
+          <PageLabel
+            replay={{ isReal: currentRunIsReal, hospital: currentRun.hospital, model: currentRun.model }}
+            results={{ isReal: currentResultsAreReal, model: currentResults.model, madeAt: currentResults.made_at }}
+          />
         </div>
         {children}
       </body>
