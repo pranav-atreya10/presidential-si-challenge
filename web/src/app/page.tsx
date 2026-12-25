@@ -1,14 +1,13 @@
 import type { CSSProperties } from "react";
-import HospitalMap from "@/components/HospitalMap";
-import CornerMarks from "@/components/CornerMarks";
-import { sampleHospital } from "@/lib/hospital";
+import Replay from "@/components/Replay";
+import { currentHospital, currentRun, currentRunIsReal } from "@/lib/currentRun";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const label = (zone: string) => zone.replaceAll("_", " ");
 const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
 
 export default function Home() {
-  const h = sampleHospital;
+  const h = currentHospital;
 
   return (
     <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-28 sm:px-8">
@@ -46,40 +45,28 @@ export default function Home() {
         </ol>
       </section>
 
-      {/* Map + side list */}
-      <section
-        aria-label="Hospital map"
-        className="rise-in grid gap-6 lg:grid-cols-12"
-        style={delay(180)}
-      >
-        <div className="relative h-[60vh] min-h-[420px] border border-line bg-panel lg:col-span-9">
-          <CornerMarks />
-          <div className="absolute top-4 left-4 z-10 font-mono text-[11px] text-muted">
-            FIG. 01 <span className="text-subtle">/</span> {h.id.toUpperCase()}{" "}
-            <span className="text-subtle">/</span> {h.mode.toUpperCase()} MODE
-          </div>
-          <div className="absolute inset-0">
-            <HospitalMap hospital={h} />
-          </div>
-        </div>
+      {/* Replay: map + controls + tries panel (P3) */}
+      <div className="rise-in" style={delay(180)}>
+        <Replay run={currentRun} hospital={h} isReal={currentRunIsReal} />
+      </div>
 
-        <aside className="font-mono text-[12px] lg:col-span-3">
+      {/* Hospital facts, compact */}
+      <section
+        aria-label="Hospital zones and patient care"
+        className="mt-14 grid gap-8 font-mono text-[12px] sm:grid-cols-2 lg:grid-cols-12"
+      >
+        <div className="lg:col-span-5">
           <h2 className="border-b border-line pb-3 text-[11px] text-muted">
             ZONES <span className="text-subtle">[{pad(h.zones.length)}]</span>
           </h2>
-          <ul>
+          <ul className="grid grid-cols-1 gap-x-6 min-[480px]:grid-cols-2">
             {h.zones.map((zone, i) => {
               const hacked = zone === h.infected;
               const guarded = h.protect.includes(zone);
               return (
-                <li
-                  key={zone}
-                  className="flex items-center gap-3 border-b border-line py-2.5"
-                >
+                <li key={zone} className="flex items-center gap-3 border-b border-line py-2">
                   <span className="text-subtle tabular-nums">{pad(i + 1)}</span>
-                  <span className={hacked ? "text-danger" : "text-fg"}>
-                    {label(zone)}
-                  </span>
+                  <span className={hacked ? "text-danger" : "text-fg"}>{label(zone)}</span>
                   {hacked ? (
                     <span className="ml-auto border border-danger/50 px-1.5 text-[10px] leading-4 text-danger">
                       HACKED
@@ -93,14 +80,15 @@ export default function Home() {
               );
             })}
           </ul>
+        </div>
 
-          <h2 className="mt-8 border-b border-line pb-3 text-[11px] text-muted">
-            MUST KEEP WORKING{" "}
-            <span className="text-subtle">[{pad(h.must_work.length)}]</span>
+        <div className="lg:col-span-4 lg:col-start-7">
+          <h2 className="border-b border-line pb-3 text-[11px] text-muted">
+            MUST KEEP WORKING <span className="text-subtle">[{pad(h.must_work.length)}]</span>
           </h2>
           <ul>
             {h.must_work.map((m, i) => (
-              <li key={m.name} className="border-b border-line py-2.5">
+              <li key={m.name} className="border-b border-line py-2">
                 <div className="flex items-start gap-3">
                   <span className="text-subtle tabular-nums">{pad(i + 1)}</span>
                   <span className="text-care">{m.name}</span>
@@ -111,7 +99,7 @@ export default function Home() {
               </li>
             ))}
           </ul>
-        </aside>
+        </div>
       </section>
     </main>
   );

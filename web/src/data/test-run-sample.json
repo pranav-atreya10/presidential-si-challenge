@@ -1,0 +1,53 @@
+{
+  "hospital": "sample",
+  "model": "TEST DATA (not from the engine)",
+  "instructions_version": 0,
+  "lessons_used": [],
+  "tries": [
+    {
+      "n": 1,
+      "new_rules": [
+        {"id": "t1-a", "from": "front_desk", "to": "chart_server", "ports": [1, 65535], "action": "block"}
+      ],
+      "why": "The hacked front desk can reach the chart server directly, so cut that connection.",
+      "trapped": false,
+      "care_ok": true,
+      "hacker_paths": [
+        ["front_desk", "nurse_station", "chart_server"],
+        ["front_desk", "nurse_station", "med_pump"],
+        ["front_desk", "nurse_station", "chart_server", "backup"]
+      ],
+      "broken_care": [],
+      "seconds": 0
+    },
+    {
+      "n": 2,
+      "new_rules": [
+        {"id": "t2-a", "from": "front_desk", "to": "chart_server", "ports": [1, 65535], "action": "block"},
+        {"id": "t2-b", "from": "nurse_station", "to": "chart_server", "ports": [1, 65535], "action": "block"},
+        {"id": "t2-c", "from": "nurse_station", "to": "med_pump", "ports": [1, 65535], "action": "block"}
+      ],
+      "why": "The hacker still got in through the nurse station. Also cut the nurse station from the chart server and the medicine pumps.",
+      "trapped": true,
+      "care_ok": false,
+      "hacker_paths": [],
+      "broken_care": ["Nurses open patient charts", "Nurses control medicine pumps"],
+      "seconds": 0
+    },
+    {
+      "n": 3,
+      "new_rules": [
+        {"id": "t3-a", "from": "front_desk", "to": "chart_server", "ports": [1, 65535], "action": "block"},
+        {"id": "t3-b", "from": "front_desk", "to": "nurse_station", "ports": [1, 65535], "action": "block"}
+      ],
+      "why": "Cutting the nurses broke patient care. Leave the nurses alone and cut the hacked front desk off from the nurse station instead.",
+      "trapped": true,
+      "care_ok": true,
+      "hacker_paths": [],
+      "broken_care": [],
+      "seconds": 0
+    }
+  ],
+  "result": "passed",
+  "approval": "needs_person"
+}
