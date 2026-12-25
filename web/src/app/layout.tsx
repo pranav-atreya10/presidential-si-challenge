@@ -35,7 +35,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col overflow-x-clip bg-bg text-fg">
         {/* Sticky top bar. W6: the honesty label is in it, so it is always
             visible and never covers the replay buttons. It shows the replay
-            label on / and the results label on /results. Each says TEST DATA
+            label on /dashboard, the results label on /results, and a plain
+            "simulation only" label on /. The first two say TEST DATA
             until a real file is picked in lib/currentRun.ts or
             lib/currentResults.ts. */}
         <div className="sticky top-0 z-50 bg-bg/90 backdrop-blur-sm">
