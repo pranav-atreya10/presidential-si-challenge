@@ -40,3 +40,14 @@ checks each proposal. The saved replay includes failed attempts and the
 approval decision. A passing proposal that touches a care endpoint requires
 human approval. The engine evaluates overlays in memory and leaves the
 original hospital file available for simulation undo.
+
+## Gate a lesson from a practice replay
+
+```sh
+engine/.venv/bin/python -m engine.learning runs/practice-01.json \
+  --gate data/gate --model qwen3:4b --output runs/lessons.json
+```
+
+The log records scores before and after each candidate. Only a strict increase
+keeps a lesson. The command defaults to one model attempt per hospital per
+evaluation. Each evaluation runs all 20 gate cases.
