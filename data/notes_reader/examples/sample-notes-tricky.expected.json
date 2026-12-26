@@ -1,0 +1,8 @@
+{
+  "note": "What a careful person would pull from sample-notes-tricky.txt. Item 3 names a pharmacy robot, which is NOT a zone in data/sample.json, so it must not be accepted. Item 4 repeats item 1.",
+  "notes_file": "data/notes_reader/examples/sample-notes-tricky.txt",
+  "must_work": [
+    {"name": "Nurses open patient charts", "from": "nurse_station", "to": "chart_server", "port": 443},
+    {"name": "Nurses control medicine pumps", "from": "nurse_station", "to": "med_pump", "port": 8443}
+  ]
+}

@@ -1,11 +1,14 @@
 // Dashboard: the live demo. Replays one saved run on the sample hospital
 // (map, tries, approve and undo), then lists the hospital's zones and the
-// patient-care services that must keep working. No sign-in: anyone with the
-// link can open it.
+// patient-care services that must keep working, and the notes reader (P5):
+// AI-suggested must-work items from plain notes, which a person confirms.
+// No sign-in: anyone with the link can open it.
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
+import NotesReader from "@/components/NotesReader";
 import Replay from "@/components/Replay";
 import { currentHospital, currentRun, currentRunIsReal } from "@/lib/currentRun";
+import { notesExamples } from "@/lib/notesReader";
 
 export const metadata: Metadata = {
   title: "Dashboard · AutoPatch",
@@ -101,6 +104,9 @@ export default function Dashboard() {
           </ul>
         </div>
       </section>
+
+      {/* P5 (E9): notes -> must-work list. A person confirms each item. */}
+      <NotesReader examples={notesExamples} hospitalMustWork={h.must_work} />
     </main>
   );
 }

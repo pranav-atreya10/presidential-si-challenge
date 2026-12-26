@@ -1,0 +1,49 @@
+{
+  "kind": "autopatch-suggested-must-work",
+  "confirmed": false,
+  "note": "Suggested by an AI model. Not used until a person confirms it with confirm.py.",
+  "source": "ollama",
+  "model": "qwen2.5:1.5b",
+  "prompt_version": 2,
+  "hospital": "sample",
+  "hospital_file": "data/sample.json",
+  "notes_file": "data/notes_reader/examples/sample-notes-tricky.txt",
+  "notes_text": "3 West - updated notes after huddle (tues)\n\n1) charts: nurse station -> chart server, https 443. MUST work. (same as last time)\n2) med pumps!! nurse station -> med pumps, 8443. MUST work\n3) ALSO the pharmacy robot pulls med orders off the chart server, port 9100 i think? Dr. K says it matters for the night shift\n4) reminder charts on 443 from the nurse station computers are the #1 thing. dont let anyone cut that\n5) guest wifi = visitors only, ignore\n\nok thats it, ask me if anything is unclear\n",
+  "made_at": "2026-12-25T23:58:04Z",
+  "seconds": 1.94,
+  "items": [
+    {
+      "name": "Charts",
+      "from": "nurse_station",
+      "to": "chart_server",
+      "port": 443
+    },
+    {
+      "name": "Med pumps",
+      "from": "nurse_station",
+      "to": "med_pump",
+      "port": 8443
+    },
+    {
+      "name": "Pharmacy robot",
+      "from": "chart_server",
+      "to": "med_pump",
+      "port": 9100
+    }
+  ],
+  "rejected": [
+    {
+      "item": {
+        "name": "Charts",
+        "from": "nurse_station",
+        "to": "chart_server",
+        "port": 443
+      },
+      "reasons": [
+        "Same connection as item 1 (nurse station to chart server, port 443)."
+      ]
+    }
+  ],
+  "parse_error": null,
+  "raw_reply": "{\"must_work\": [\n  {\"name\": \"Charts\", \"from\": \"nurse_station\", \"to\": \"chart_server\", \"port\": 443},\n  {\"name\": \"Med pumps\", \"from\": \"nurse_station\", \"to\": \"med_pump\", \"port\": 8443},\n  {\"name\": \"Pharmacy robot\", \"from\": \"chart_server\", \"to\": \"med_pump\", \"port\": 9100},\n  {\"name\": \"Charts\", \"from\": \"nurse_station\", \"to\": \"chart_server\", \"port\": 443}\n]}"
+}
