@@ -25,3 +25,18 @@ Rules are directional. A new rule goes before the original rules, and the first
 matching rule wins. Unlisted traffic is blocked. Both `deny` and the generator's
 `block` mean the same thing. A must-work item is a direct connection. A simulated
 compromise can cross several zones and can use a different port on each hop.
+
+## Generate a replay with local Ollama
+
+With Ollama running and a model already installed, run:
+
+```sh
+engine/.venv/bin/python -m engine.fixer engine/tests/sample.json \
+  --model qwen3:4b --output runs/demo.json --max-tries 5
+```
+
+The fixer sends only a simulation and its findings to the local model, then
+checks each proposal. The saved replay includes failed attempts and the
+approval decision. A passing proposal that touches a care endpoint requires
+human approval. The engine evaluates overlays in memory and leaves the
+original hospital file available for simulation undo.
