@@ -1,11 +1,14 @@
 "use client";
 // Picks the honesty label for the page you are on (always visible, in the
-// sticky top bar): the results label on /results, the replay label (W6)
-// everywhere else.
+// sticky top bar):
+//   /dashboard -> the replay label (W6)
+//   /results   -> the results label
+//   anything else (the landing page) -> a plain "simulation only" label
 import { usePathname } from "next/navigation";
 import type { ComponentProps } from "react";
 import ReplayLabel from "./ReplayLabel";
 import ResultsLabel from "./ResultsLabel";
+import SimulationLabel from "./SimulationLabel";
 
 export default function PageLabel({
   replay,
@@ -15,5 +18,7 @@ export default function PageLabel({
   results: ComponentProps<typeof ResultsLabel>;
 }) {
   const pathname = usePathname();
-  return pathname.startsWith("/results") ? <ResultsLabel {...results} /> : <ReplayLabel {...replay} />;
+  if (pathname.startsWith("/dashboard")) return <ReplayLabel {...replay} />;
+  if (pathname.startsWith("/results")) return <ResultsLabel {...results} />;
+  return <SimulationLabel />;
 }
