@@ -9,13 +9,15 @@
 // Reduced motion (W9): no auto-rotate, no pulses, no breathing. Follows the
 // system setting live.
 //
-// P3 (replay) can color the map with the optional props below. The page does
-// not pass them yet, so the map shows the hospital file as it is.
+// P3 (replay) colors the map with the optional props below: red zones and red
+// lines for the hacker's paths, dashed lines for cut rules, and (at the moment
+// of success) a violet wall standing on each cut line.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { Hospital } from "@/lib/hospital";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { layoutHospital, zoneLabel, type MapLayout } from "./hospitalLayout";
 import { monoTextWidth, placeLabels, type LabelItem, type Rect } from "./mapLabels";
 
@@ -23,16 +25,27 @@ export type HospitalMapProps = {
   hospital: Hospital;
   /** Zones the hacker has reached. Shown red, like the infected zone. */
   hackerZones?: string[];
+  /**
+   * The hacker's paths (lists of zones, from the run file). Every zone on a
+   * path is red, and every connection from one zone to the next is a red line.
+   */
+  hackerPaths?: string[][];
   /** Rule ids that a fix has cut. Shown as dim dashed lines with no pulses. */
   blockedRules?: string[];
+  /** true = each cut line gets a violet wall that rises at its middle (W4). */
+  showWalls?: boolean;
   /** false = patient care is broken, so care lines are no longer green. Default true. */
   careOk?: boolean;
 };
 
 // ---------- shared look ----------
 type ZoneLook = "hacked" | "protect" | "normal";
-type LinkLook = "care" | "plain" | "blocked";
-type MapState = { zone: Map<string, ZoneLook>; link: Map<string, LinkLook> };
+type LinkLook = "care" | "plain" | "blocked" | "hacker";
+type MapState = {
+  zone: Map<string, ZoneLook>;
+  link: Map<string, LinkLook>;
+  walls: boolean;
+};
 type View = "3d" | "flat";
 // dock: on narrow panels the tooltip sits across the top or bottom instead of at the pointer.
 type Hover = {
@@ -56,10 +69,19 @@ function computeState(
   layout: MapLayout,
   hospital: Hospital,
   hackerZones: string[] | undefined,
+  hackerPaths: string[][] | undefined,
   blockedRules: string[] | undefined,
+  showWalls: boolean | undefined,
   careOk: boolean | undefined,
 ): MapState {
   const hacked = new Set([hospital.infected, ...(hackerZones ?? [])]);
+  const steps = new Set<string>(); // "from|to" pairs the hacker moves along
+  for (const p of hackerPaths ?? []) {
+    p.forEach((z, i) => {
+      hacked.add(z);
+      if (i > 0) steps.add(`${p[i - 1]}|${z}`);
+    });
+  }
   const cut = new Set(blockedRules ?? []);
   const zone = new Map<string, ZoneLook>();
   for (const n of layout.nodes) {
@@ -69,10 +91,16 @@ function computeState(
   for (const l of layout.links) {
     link.set(
       l.rule.id,
-      cut.has(l.rule.id) ? "blocked" : l.care && careOk !== false ? "care" : "plain",
+      cut.has(l.rule.id)
+        ? "blocked"
+        : steps.has(`${l.rule.from}|${l.rule.to}`)
+          ? "hacker" // danger wins over care: the hacker is using this line
+          : l.care && careOk !== false
+            ? "care"
+            : "plain",
     );
   }
-  return { zone, link };
+  return { zone, link, walls: !!showWalls };
 }
 
 /** Zones and rules to keep bright while one zone is hovered. */
@@ -114,33 +142,31 @@ function hasWebGL(): boolean {
 }
 const noopSubscribe = () => () => {};
 
-const RM_QUERY = "(prefers-reduced-motion: reduce)";
-function subscribeReducedMotion(cb: () => void) {
-  const m = window.matchMedia(RM_QUERY);
-  m.addEventListener("change", cb);
-  return () => m.removeEventListener("change", cb);
-}
-const getReducedMotion = () => window.matchMedia(RM_QUERY).matches;
-
 // ---------- component ----------
 export default function HospitalMap({
   hospital,
   hackerZones,
+  hackerPaths,
   blockedRules,
+  showWalls,
   careOk,
 }: HospitalMapProps) {
   // null on the server and during hydration, then true/false on the client.
   const webgl = useSyncExternalStore(noopSubscribe, hasWebGL, () => null);
-  const reduced = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, () => false);
+  const reduced = useReducedMotion();
   const [failed, setFailed] = useState(false);
   const [choice, setChoice] = useState<View>("3d");
   const [hover, setHover] = useState<Hover | null>(null);
 
   const layout = useMemo(() => layoutHospital(hospital), [hospital]);
   const state = useMemo(
-    () => computeState(layout, hospital, hackerZones, blockedRules, careOk),
-    [layout, hospital, hackerZones, blockedRules, careOk],
+    () => computeState(layout, hospital, hackerZones, hackerPaths, blockedRules, showWalls, careOk),
+    [layout, hospital, hackerZones, hackerPaths, blockedRules, showWalls, careOk],
   );
+  // For tests and for reading the map without seeing it: what is red right now.
+  const redZones = hospital.zones.filter((z) => state.zone.get(z) === "hacked");
+  const redRules = layout.links.filter((l) => state.link.get(l.rule.id) === "hacker").map((l) => l.rule.id);
+  const cutRules = layout.links.filter((l) => state.link.get(l.rule.id) === "blocked").map((l) => l.rule.id);
 
   const can3D = webgl === true && !failed;
   const view: View | null = webgl === null ? null : can3D ? choice : "flat";
@@ -194,6 +220,10 @@ export default function HospitalMap({
       data-view={view ?? "loading"}
       data-motion={reduced ? "off" : "on"}
       data-webgl={webgl === null ? "unknown" : can3D ? "yes" : "no"}
+      data-hacker-zones={redZones.join(" ")}
+      data-hacker-rules={redRules.join(" ")}
+      data-cut-rules={cutRules.join(" ")}
+      data-walls={state.walls && cutRules.length > 0 ? "up" : "none"}
     >
       <div
         ref={stageRef}
@@ -253,11 +283,15 @@ function Legend() {
   return (
     <ul
       aria-label="Map key"
-      className="pointer-events-none absolute right-3 bottom-3 z-10 grid grid-cols-2 gap-x-4 gap-y-1.5 border border-line bg-bg/80 px-2.5 py-2 font-mono text-[9px] leading-3 tracking-[0.08em] text-muted sm:flex sm:gap-x-4 sm:text-[10px]"
+      className="pointer-events-none absolute right-3 bottom-3 left-3 z-10 grid grid-cols-2 gap-x-4 gap-y-1.5 border border-line bg-bg/80 px-2.5 py-2 font-mono text-[9px] leading-3 tracking-[0.08em] text-muted sm:left-auto sm:grid-cols-3 sm:text-[10px] xl:flex xl:gap-x-4"
     >
       <li className="flex items-center gap-1.5">
         <span aria-hidden className="size-2 bg-danger/40 outline-1 -outline-offset-1 outline-danger" />
         HACKED ZONE
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden className="h-0.5 w-3 bg-danger" />
+        HACKER PATH
       </li>
       <li className="flex items-center gap-1.5">
         <span aria-hidden className="h-0.5 w-3 bg-care" />
@@ -269,7 +303,11 @@ function Legend() {
       </li>
       <li className="flex items-center gap-1.5">
         <span aria-hidden className="h-0.5 w-3 bg-fg/40" />
-        OTHER CONNECTION
+        CONNECTION
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden className="h-2.5 w-[3px] bg-accent" />
+        CUT · WALL
       </li>
     </ul>
   );
@@ -295,7 +333,15 @@ function Tooltip({ hover, hospital, state }: { hover: Hover; hospital: Hospital;
     const lk = state.link.get(r.id);
     const other = dir === "out" ? r.to : r.from;
     const tag =
-      r.action === "block" ? "BLOCK" : lk === "blocked" ? "CUT" : lk === "care" ? "CARE" : "";
+      r.action === "block"
+        ? "BLOCK"
+        : lk === "blocked"
+          ? "CUT"
+          : lk === "hacker"
+            ? "HACKER"
+            : lk === "care"
+              ? "CARE"
+              : "";
     return (
       <li key={`${dir}-${r.id}`} className="flex gap-2 whitespace-nowrap">
         <span className="w-7 text-subtle">{r.id}</span>
@@ -303,7 +349,9 @@ function Tooltip({ hover, hospital, state }: { hover: Hover; hospital: Hospital;
         <span className="text-fg">{zoneLabel(other)}</span>
         <span className="ml-auto pl-3 text-muted tabular-nums">:{ports(r.ports)}</span>
         {tag && (
-          <span className={tag === "CARE" ? "text-care" : "text-subtle"}>{tag}</span>
+          <span className={tag === "CARE" ? "text-care" : tag === "HACKER" ? "text-danger" : "text-subtle"}>
+            {tag}
+          </span>
         )}
       </li>
     );
@@ -350,6 +398,9 @@ const BOX_W = 1.6;
 const BOX_H = 0.3;
 const BOX_D = 1.2;
 const PULSE_SPEED = 1.3; // floor units per second: slow, like quiet traffic
+const HEAT_TAU = 0.14; // seconds: how fast a zone or line turns red (or back)
+const WALL_RISE = 0.75; // seconds for a wall to rise (W4)
+const WALL_DROP = 0.25; // seconds for a wall to go back down
 
 type SceneApi = {
   apply(state: MapState): void;
@@ -366,6 +417,8 @@ type ZoneObj = {
   corners: THREE.Vector3[];
   tag: HTMLDivElement;
   size: { w: number; h: number } | null;
+  base: "protect" | "normal"; // look when the hacker is not here
+  heat: number; // 0 = normal, 1 = fully red. Eased toward its target.
 };
 
 type LinkObj = {
@@ -377,6 +430,11 @@ type LinkObj = {
   pulses: THREE.Sprite[];
   path: THREE.Vector3[]; // evenly spaced points, from -> to
   period: number; // seconds for one pulse to travel the whole line
+  heat: number; // 0 = normal, 1 = red hacker line. Eased toward its target.
+  wall: THREE.Group; // W4: barrier standing at the middle of the line
+  wallFill: THREE.MeshBasicMaterial;
+  wallLines: THREE.LineBasicMaterial;
+  wallT: number; // 0 = down, 1 = fully up (before easing)
 };
 
 function makeGlowTexture(): THREE.CanvasTexture {
@@ -493,7 +551,17 @@ function buildScene(
       transition: "opacity 160ms cubic-bezier(0.2, 0, 0, 1)",
     });
     labelLayer.appendChild(tag);
-    zones.push({ name: node.name, fill, edges, glow, corners, tag, size: null });
+    zones.push({
+      name: node.name,
+      fill,
+      edges,
+      glow,
+      corners,
+      tag,
+      size: null,
+      base: node.kind === "protect" ? "protect" : "normal",
+      heat: 0,
+    });
   }
   const fills = zones.map((z) => z.fill);
 
@@ -557,7 +625,41 @@ function buildScene(
       scene.add(s);
     }
 
-    scene.add(halo, line, dashed, arrow);
+    // W4 wall: a thin upright panel across the line, a little way out from the
+    // zone the traffic leaves (so walls around the hacked zone read as a ring),
+    // with a bright frame and a few bars. Its bottom sits on the floor, so
+    // growing scale.y makes it rise out of the floor.
+    const top = curve.getPointAt(0.3);
+    const wallH = top.y + 0.5;
+    const wallW = 1.05;
+    const wallFill = new THREE.MeshBasicMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const wallGeo = new THREE.PlaneGeometry(wallW, wallH);
+    wallGeo.translate(0, wallH / 2, 0);
+    const wallLines = new THREE.LineBasicMaterial({ transparent: true });
+    const pts: THREE.Vector3[] = [];
+    const hw = wallW / 2;
+    const seg = (x0: number, y0: number, x1: number, y1: number) =>
+      pts.push(new THREE.Vector3(x0, y0, 0), new THREE.Vector3(x1, y1, 0));
+    seg(-hw, 0, -hw, wallH);
+    seg(hw, 0, hw, wallH);
+    seg(-hw, wallH, hw, wallH);
+    for (const f of [0.3, 0.55, 0.8]) seg(-hw, wallH * f, hw, wallH * f);
+    const wall = new THREE.Group();
+    wall.add(
+      new THREE.Mesh(wallGeo, wallFill),
+      new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), wallLines),
+    );
+    const dir = end.clone().sub(start).setY(0).normalize();
+    wall.position.set(top.x, 0, top.z);
+    wall.rotation.y = Math.atan2(dir.x, dir.z); // face along the line, so it cuts across it
+    wall.scale.y = 0.001;
+    wall.visible = false;
+
+    scene.add(halo, line, dashed, arrow, wall);
     links.push({
       id: link.rule.id,
       line,
@@ -567,6 +669,11 @@ function buildScene(
       pulses,
       path,
       period: Math.max(2.4, length / PULSE_SPEED),
+      heat: 0,
+      wall,
+      wallFill,
+      wallLines,
+      wallT: 0,
     });
   }
 
@@ -589,6 +696,8 @@ function buildScene(
   let focus: ReturnType<typeof focusSets> = null;
   let dirty = true;
   let fontPx = 10;
+  let lastT: number | null = null;
+  const tmp = new THREE.Color();
 
   const syncAutoRotate = () => {
     controls.autoRotate = motionOn && hoverZone === null;
@@ -599,21 +708,32 @@ function buildScene(
   const paint = (t: number) => {
     if (!looks) return;
     const breath = motionOn ? 0.5 + 0.5 * Math.sin((t * Math.PI * 2) / 3.2) : 0.5;
+    // Time since the last frame, for easing. With reduced motion, jump straight there.
+    const dt = lastT === null ? 0 : Math.min(0.1, t - lastT);
+    lastT = t;
+    const ease = (cur: number, target: number) =>
+      motionOn ? cur + (target - cur) * (1 - Math.exp(-dt / HEAT_TAU)) : target;
+    const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+    let settling = false; // still easing somewhere: keep drawing
 
     for (const z of zones) {
       const look = looks.zone.get(z.name) ?? "normal";
+      z.heat = ease(z.heat, look === "hacked" ? 1 : 0);
+      if (Math.abs(z.heat - (look === "hacked" ? 1 : 0)) > 0.002) settling = true;
+      const h = z.heat;
       const dim = focus && !focus.zones.has(z.name) ? 0.22 : 1;
-      const color = look === "hacked" ? C.danger : look === "protect" ? C.accent : C.fg;
-      z.fill.material.color.copy(color);
-      z.edges.material.color.copy(color);
-      z.glow.material.color.copy(color);
+      const protect = z.base === "protect";
+      tmp.copy(protect ? C.accent : C.fg).lerp(C.danger, h);
+      z.fill.material.color.copy(tmp);
+      z.edges.material.color.copy(tmp);
+      z.glow.material.color.copy(C.danger);
       const lit = hoverZone === z.name ? 1.6 : 1;
       z.fill.material.opacity =
-        dim * lit * (look === "hacked" ? 0.1 + 0.14 * breath : look === "protect" ? 0.07 : 0.04);
-      z.edges.material.opacity = dim * (look === "hacked" ? 0.95 : look === "protect" ? 0.85 : 0.42);
-      z.glow.material.opacity = look === "hacked" ? dim * (0.04 + 0.1 * breath) : 0;
-      z.glow.visible = look === "hacked";
-      z.tag.style.color = look === "hacked" ? css.danger : css.fg;
+        dim * lit * mix(protect ? 0.07 : 0.04, 0.1 + 0.14 * breath, h);
+      z.edges.material.opacity = dim * mix(protect ? 0.85 : 0.42, 0.95, h);
+      z.glow.material.opacity = dim * h * (0.04 + 0.1 * breath);
+      z.glow.visible = h > 0.01;
+      z.tag.style.color = h > 0.5 ? css.danger : css.fg;
       z.tag.dataset.dim = dim < 1 ? "1" : "0";
     }
 
@@ -622,18 +742,38 @@ function buildScene(
       const look = looks.link.get(l.id) ?? "plain";
       const dim = focus && !focus.links.has(l.id) ? 0.15 : 1;
       const blocked = look === "blocked";
-      const color = look === "care" ? C.care : C.fg;
+      const care = look === "care";
+      l.heat = blocked ? 0 : ease(l.heat, look === "hacker" ? 1 : 0);
+      if (Math.abs(l.heat - (look === "hacker" ? 1 : 0)) > 0.002 && !blocked) settling = true;
+      const h = l.heat;
+      tmp.copy(care ? C.care : C.fg).lerp(C.danger, h);
       l.line.visible = !blocked;
       l.dashed.visible = blocked;
-      l.line.material.color.copy(color);
-      l.line.material.opacity = dim * (look === "care" ? 0.95 : 0.38);
+      l.line.material.color.copy(tmp);
+      l.line.material.opacity = dim * mix(care ? 0.95 : 0.38, 0.95, h);
       l.dashed.material.color.copy(C.fg);
       l.dashed.material.opacity = dim * 0.28;
       l.halo.visible = !blocked;
-      l.halo.material.color.copy(look === "care" ? C.care : C.accent);
-      l.halo.material.opacity = dim * (look === "care" ? 0.16 : 0.07);
-      l.arrow.material.color.copy(color);
-      l.arrow.material.opacity = dim * (blocked ? 0.25 : look === "care" ? 0.95 : 0.5);
+      l.halo.material.color.copy(care ? C.care : C.accent).lerp(C.danger, h);
+      l.halo.material.opacity = dim * mix(care ? 0.16 : 0.07, 0.2, h);
+      l.arrow.material.color.copy(tmp);
+      l.arrow.material.opacity = dim * (blocked ? 0.25 : mix(care ? 0.95 : 0.5, 0.95, h));
+
+      // Wall: rises over WALL_RISE seconds with a gentle landing, drops faster.
+      const wallTarget = looks.walls && blocked ? 1 : 0;
+      l.wallT = motionOn
+        ? wallTarget > l.wallT
+          ? Math.min(1, l.wallT + dt / WALL_RISE)
+          : Math.max(0, l.wallT - dt / WALL_DROP)
+        : wallTarget;
+      if (l.wallT !== wallTarget) settling = true;
+      const up = 1 - Math.pow(1 - l.wallT, 3); // ease-out cubic
+      l.wall.visible = up > 0.001;
+      l.wall.scale.y = Math.max(0.001, up);
+      l.wallFill.color.copy(C.accent);
+      l.wallLines.color.copy(C.accent);
+      l.wallFill.opacity = dim * up * (0.16 + 0.06 * breath);
+      l.wallLines.opacity = dim * Math.min(1, up * 1.4) * 0.95;
 
       const showPulses = motionOn && !blocked;
       for (const s of l.pulses) {
@@ -645,10 +785,11 @@ function buildScene(
         p.copy(l.path[i]).lerp(l.path[Math.min(i + 1, l.path.length - 1)], f - i);
         s.position.copy(p);
         const env = Math.sin(Math.PI * u); // fade in at the start, out at the end
-        s.material.color.copy(look === "care" ? C.care : C.accent);
-        s.material.opacity = dim * env * (look === "care" ? 0.9 : 0.5);
+        s.material.color.copy(care ? C.care : C.accent).lerp(C.danger, h);
+        s.material.opacity = dim * env * mix(care ? 0.9 : 0.5, 0.95, h);
       }
     }
+    if (settling) dirty = true;
   };
 
   // Moves labels so they never overlap. Hacked, protected and hovered zones always show.
@@ -951,7 +1092,7 @@ function FlatMap({
       {w > 0 && (
         <svg width={w} height={h} style={{ display: "block" }}>
           <defs>
-            {(["care", "plain", "blocked"] as const).map((lk) => (
+            {(["care", "plain", "blocked", "hacker"] as const).map((lk) => (
               <marker
                 key={lk}
                 id={`arrow-${lk}`}
@@ -965,8 +1106,8 @@ function FlatMap({
               >
                 <path
                   d="M0 1 L9 5 L0 9 Z"
-                  style={{ fill: lk === "care" ? color.care : color.fg }}
-                  fillOpacity={lk === "care" ? 0.95 : lk === "plain" ? 0.55 : 0.3}
+                  style={{ fill: lk === "care" ? color.care : lk === "hacker" ? color.danger : color.fg }}
+                  fillOpacity={lk === "care" || lk === "hacker" ? 0.95 : lk === "plain" ? 0.55 : 0.3}
                 />
               </marker>
             ))}
@@ -998,28 +1139,47 @@ function FlatMap({
             if (pts.length < 2) return null;
             const d = "M " + pts.map((pt) => `${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(" L ");
             const dim = focus && !focus.links.has(link.rule.id) ? 0.15 : 1;
-            const stroke = look === "care" ? color.care : color.fg;
+            const hacker = look === "hacker";
+            const stroke = look === "care" ? color.care : hacker ? color.danger : color.fg;
+            const glow = look === "care" ? color.care : hacker ? color.danger : color.accent;
+            // W4: the wall stands across the line, 30% of the way along (same as 3D).
+            const wi = Math.floor((pts.length - 1) * 0.3);
+            const mid = pts[wi];
+            const next = pts[Math.min(pts.length - 1, wi + 1)];
+            const angle = (Math.atan2(next.y - mid.y, next.x - mid.x) * 180) / Math.PI;
             return (
-              <g key={link.rule.id} opacity={dim}>
+              <g key={link.rule.id} opacity={dim} data-rule={link.rule.id} data-look={look}>
                 {look !== "blocked" && (
                   <path
+                    className="map-fade"
                     d={d}
                     fill="none"
-                    strokeWidth={6}
+                    strokeWidth={hacker ? 7 : 6}
                     strokeLinecap="round"
-                    style={{ stroke: look === "care" ? color.care : color.accent }}
-                    strokeOpacity={look === "care" ? 0.14 : 0.07}
+                    style={{ stroke: glow, strokeOpacity: look === "care" ? 0.14 : hacker ? 0.2 : 0.07 }}
                   />
                 )}
                 <path
+                  className="map-fade"
                   d={d}
                   fill="none"
-                  strokeWidth={1}
+                  strokeWidth={hacker ? 1.5 : 1}
                   strokeDasharray={look === "blocked" ? "4 4" : undefined}
-                  style={{ stroke }}
-                  strokeOpacity={look === "care" ? 0.95 : look === "plain" ? 0.4 : 0.28}
+                  style={{
+                    stroke,
+                    strokeOpacity: look === "care" || hacker ? 0.95 : look === "plain" ? 0.4 : 0.28,
+                  }}
                   markerEnd={`url(#arrow-${look})`}
                 />
+                {look === "blocked" && state.walls && (
+                  <g
+                    className="map-wall"
+                    transform={`translate(${mid.x.toFixed(1)} ${mid.y.toFixed(1)}) rotate(${angle.toFixed(1)})`}
+                  >
+                    <rect x={-7} y={-15} width={14} height={30} style={{ fill: color.accent }} fillOpacity={0.12} />
+                    <rect className="map-wall-bar" x={-2} y={-15} width={4} height={30} style={{ fill: color.accent }} />
+                  </g>
+                )}
                 {look !== "blocked" && (
                   <path
                     className="map-pulse"
@@ -1030,10 +1190,10 @@ function FlatMap({
                     strokeLinecap="round"
                     strokeDasharray="0.01 99.99"
                     style={{
-                      stroke: look === "care" ? color.care : color.accent,
+                      stroke: glow,
                       animationDuration: `${Math.max(2.4, len / 70).toFixed(2)}s`,
                     }}
-                    strokeOpacity={look === "care" ? 0.9 : 0.6}
+                    strokeOpacity={look === "care" || hacker ? 0.9 : 0.6}
                   />
                 )}
               </g>
@@ -1063,7 +1223,7 @@ function FlatMap({
               >
                 {look === "hacked" && (
                   <rect
-                    className="map-breathe"
+                    className="map-breathe map-zone-in"
                     x={box.x - 5}
                     y={box.y - 5}
                     width={box.w + 10}
@@ -1073,16 +1233,19 @@ function FlatMap({
                   />
                 )}
                 <rect
+                  className="map-fade"
                   x={box.x + 0.5}
                   y={box.y + 0.5}
                   width={box.w - 1}
                   height={box.h - 1}
-                  style={{ stroke, fill: stroke }}
-                  fillOpacity={
-                    (hoverZone === node.name ? 1.6 : 1) *
-                    (look === "hacked" ? 0.16 : look === "protect" ? 0.07 : 0.04)
-                  }
-                  strokeOpacity={look === "normal" ? 0.42 : 0.9}
+                  style={{
+                    stroke,
+                    fill: stroke,
+                    fillOpacity:
+                      (hoverZone === node.name ? 1.6 : 1) *
+                      (look === "hacked" ? 0.16 : look === "protect" ? 0.07 : 0.04),
+                    strokeOpacity: look === "normal" ? 0.42 : 0.9,
+                  }}
                   strokeWidth={1}
                 />
                 {spot.visible && (

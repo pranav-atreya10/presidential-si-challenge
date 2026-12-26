@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter_Tight, JetBrains_Mono } from "next/font/google";
 import SiteHeader from "@/components/SiteHeader";
 import ReplayLabel from "@/components/ReplayLabel";
+import { currentRun, currentRunIsReal } from "@/lib/currentRun";
 import "./globals.css";
 
 const sans = Inter_Tight({
@@ -30,11 +31,15 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} h-full`}>
-      <body className="flex min-h-full flex-col overflow-x-hidden bg-bg text-fg">
-        <SiteHeader />
+      <body className="flex min-h-full flex-col overflow-x-clip bg-bg text-fg">
+        {/* Sticky top bar. W6: the replay label is in it, so it is always visible
+            and never covers the replay buttons. It says TEST DATA until a real
+            run is picked in lib/currentRun.ts. */}
+        <div className="sticky top-0 z-50 bg-bg/90 backdrop-blur-sm">
+          <SiteHeader />
+          <ReplayLabel isReal={currentRunIsReal} hospital={currentRun.hospital} model={currentRun.model} />
+        </div>
         {children}
-        {/* W6: always visible. No run files exist yet, so no runId. */}
-        <ReplayLabel />
       </body>
     </html>
   );
