@@ -1,0 +1,511 @@
+{
+  "suite": "practice",
+  "model": null,
+  "max_tries": 1,
+  "variants": {
+    "isolate": {
+      "metrics": {
+        "cases": 30,
+        "safe_fixes": 24,
+        "first_try": 24,
+        "average_tries": 1,
+        "seconds": 0.602,
+        "care_services_broken": 8
+      },
+      "cases": [
+        {
+          "hospital": "practice-01",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.309,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-02",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.012,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-03",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.01,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-04",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.03,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-05",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.021,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-06",
+          "safe_fix": false,
+          "first_try": false,
+          "tries": 1,
+          "seconds": 0.01,
+          "care_services_broken": 2
+        },
+        {
+          "hospital": "practice-07",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.014,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-08",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.024,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-09",
+          "safe_fix": false,
+          "first_try": false,
+          "tries": 1,
+          "seconds": 0.012,
+          "care_services_broken": 1
+        },
+        {
+          "hospital": "practice-10",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.01,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-11",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.009,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-12",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.007,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-13",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.011,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-14",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.006,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-15",
+          "safe_fix": false,
+          "first_try": false,
+          "tries": 1,
+          "seconds": 0.012,
+          "care_services_broken": 2
+        },
+        {
+          "hospital": "practice-16",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.008,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-17",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.007,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-18",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.004,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-19",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.007,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-20",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.005,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-21",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.005,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-22",
+          "safe_fix": false,
+          "first_try": false,
+          "tries": 1,
+          "seconds": 0.003,
+          "care_services_broken": 1
+        },
+        {
+          "hospital": "practice-23",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.011,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-24",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.005,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-25",
+          "safe_fix": false,
+          "first_try": false,
+          "tries": 1,
+          "seconds": 0.006,
+          "care_services_broken": 1
+        },
+        {
+          "hospital": "practice-26",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.006,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-27",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.005,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-28",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.005,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-29",
+          "safe_fix": false,
+          "first_try": false,
+          "tries": 1,
+          "seconds": 0.006,
+          "care_services_broken": 1
+        },
+        {
+          "hospital": "practice-30",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.022,
+          "care_services_broken": 0
+        }
+      ]
+    },
+    "math": {
+      "metrics": {
+        "cases": 30,
+        "safe_fixes": 24,
+        "first_try": 24,
+        "average_tries": 1,
+        "seconds": 0.229,
+        "care_services_broken": 0
+      },
+      "cases": [
+        {
+          "hospital": "practice-01",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.014,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-02",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.009,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-03",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.01,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-04",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.007,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-05",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.005,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-06",
+          "safe_fix": false,
+          "first_try": false,
+          "tries": 1,
+          "seconds": 0.004,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-07",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.007,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-08",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.005,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-09",
+          "safe_fix": false,
+          "first_try": false,
+          "tries": 1,
+          "seconds": 0.009,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-10",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.004,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-11",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.007,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-12",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.007,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-13",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.005,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-14",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.009,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-15",
+          "safe_fix": false,
+          "first_try": false,
+          "tries": 1,
+          "seconds": 0.009,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-16",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.004,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-17",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.007,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-18",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.007,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-19",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.008,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-20",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.012,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-21",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.01,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-22",
+          "safe_fix": false,
+          "first_try": false,
+          "tries": 1,
+          "seconds": 0.008,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-23",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.008,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-24",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.015,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-25",
+          "safe_fix": false,
+          "first_try": false,
+          "tries": 1,
+          "seconds": 0.007,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-26",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.008,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-27",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.008,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-28",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.006,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-29",
+          "safe_fix": false,
+          "first_try": false,
+          "tries": 1,
+          "seconds": 0.005,
+          "care_services_broken": 0
+        },
+        {
+          "hospital": "practice-30",
+          "safe_fix": true,
+          "first_try": true,
+          "tries": 1,
+          "seconds": 0.005,
+          "care_services_broken": 0
+        }
+      ]
+    }
+  }
+}

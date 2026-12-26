@@ -62,3 +62,26 @@ engine/.venv/bin/python -m engine.guidance runs/lessons.json \
 This tests the starting guidance and three revisions on the same gate. It
 saves each version and score. Only a strict improvement becomes the active
 guidance. The model's text cannot edit the mandatory checker or approval rule.
+
+## Run the evaluation
+
+The practice benchmark defaults to the two local, model-free baselines.
+
+```sh
+engine/.venv/bin/python -m engine.evaluate data/practice --output runs/practice-baselines.json
+```
+
+On Pranav's computer, the team can run the five-way final benchmark once,
+after preparing and freezing the lesson and guidance files.
+
+```sh
+engine/.venv/bin/python -m engine.evaluate data/final --suite final \
+  --model qwen3:4b --lessons runs/lessons.json --guidance runs/guidance.json \
+  --max-tries 5 --output runs/final-results.json
+```
+
+The report counts verified safe fixes and first-try successes, averages the
+number of tries, sums elapsed seconds, and counts care services broken across
+all checked proposals. A passing proposal that needs human approval still
+counts as a safe fix in the simulation. Follow the team's rules for handling
+the held-out cases and their results.
