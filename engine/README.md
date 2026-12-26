@@ -51,3 +51,14 @@ engine/.venv/bin/python -m engine.learning runs/practice-01.json \
 The log records scores before and after each candidate. Only a strict increase
 keeps a lesson. The command defaults to one model attempt per hospital per
 evaluation. Each evaluation runs all 20 gate cases.
+
+## Test three revisions of the model guidance
+
+```sh
+engine/.venv/bin/python -m engine.guidance runs/lessons.json \
+  --gate data/gate --output runs/guidance.json
+```
+
+This tests the starting guidance and three revisions on the same gate. It
+saves each version and score. Only a strict improvement becomes the active
+guidance. The model's text cannot edit the mandatory checker or approval rule.

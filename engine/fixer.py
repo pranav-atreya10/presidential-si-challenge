@@ -51,29 +51,32 @@ class ModelUnavailable(Exception):
     """The local model could not complete a request."""
 
 
+def ollama_json(model, system, payload, schema, *, max_tokens=600):
+    connection = HTTPConnection("127.0.0.1", 11434, timeout=120)
+    try:
+        request = json.dumps({
+            "model": model, "stream": False, "think": False, "system": system,
+            "prompt": json.dumps(payload, ensure_ascii=False),
+            "format": schema,
+            "options": {"temperature": 0, "seed": 42, "num_predict": max_tokens},
+        })
+        connection.request("POST", "/api/generate", request, {"Content-Type": "application/json"})
+        response = connection.getresponse()
+        data = json.loads(response.read())
+        if response.status != 200:
+            raise ModelUnavailable(f"Ollama returned HTTP {response.status}")
+        if not isinstance(data, dict) or not isinstance(data.get("response"), str):
+            raise ModelUnavailable("Ollama returned no proposal text")
+        return json.loads(data["response"])
+    except (OSError, HTTPException) as error:
+        raise ModelUnavailable(f"Could not reach local Ollama: {error}") from error
+    finally:
+        connection.close()
+
+
 def ollama_proposer(model):
     def propose(payload):
-        connection = HTTPConnection("127.0.0.1", 11434, timeout=120)
-        try:
-            request = json.dumps({
-                "model": model, "stream": False, "think": False,
-                "system": INSTRUCTIONS,
-                "prompt": json.dumps(payload, ensure_ascii=False),
-                "format": RESPONSE_SCHEMA,
-                "options": {"temperature": 0, "num_predict": 600},
-            })
-            connection.request("POST", "/api/generate", request, {"Content-Type": "application/json"})
-            response = connection.getresponse()
-            data = json.loads(response.read())
-            if response.status != 200:
-                raise ModelUnavailable(f"Ollama returned HTTP {response.status}")
-            if not isinstance(data, dict) or not isinstance(data.get("response"), str):
-                raise ModelUnavailable("Ollama returned no proposal text")
-            return json.loads(data["response"])
-        except (OSError, HTTPException) as error:
-            raise ModelUnavailable(f"Could not reach local Ollama: {error}") from error
-        finally:
-            connection.close()
+        return ollama_json(model, INSTRUCTIONS, payload, RESPONSE_SCHEMA)
 
     return propose
 
