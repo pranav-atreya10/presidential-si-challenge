@@ -15,12 +15,17 @@
 //     back to only the hacked zone, care lines are green, and a text banner
 //     says it, so it is clear with no sound.
 //
+// W5 (P6): on the last step, ApprovalPanel shows the approve / reject / undo
+//     buttons, and the map shows what the person chose (the fix, or step 0 =
+//     the original rules).
+//
 // Plays once by itself when it first scrolls into view. With reduced motion it
 // does not play: it opens on the last try and nothing spreads.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import HospitalMap from "@/components/HospitalMap";
 import CornerMarks from "@/components/CornerMarks";
+import ApprovalPanel, { decisionView, initialDecision, type Decision } from "@/components/ApprovalPanel";
 import type { Hospital, Rule } from "@/lib/hospital";
 import { cutRuleIds, startState, type Run } from "@/lib/run";
 import { useReducedMotion } from "@/lib/useReducedMotion";
@@ -28,7 +33,7 @@ import { useReducedMotion } from "@/lib/useReducedMotion";
 const HOP_MS = 520; // time for red to move one zone further
 const HOLD_MS = 2600; // pause on a finished step before the next one plays
 
-type Step = {
+export type Step = {
   index: number; // 0 = before any fix, then the try's n
   start: boolean;
   why: string;
@@ -112,20 +117,28 @@ export default function Replay({
   const [picked, setPicked] = useState<number | null>(null); // null = not touched yet
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false); // has been on screen once
-  const [spread, setSpread] = useState({ step: 0, hop: 0 });
+  const [spread, setSpread] = useState({ key: "0", hop: 0 });
+  // W5: the person's choice. Starts from the run file only (result + approval).
+  const [decision, setDecision] = useState<Decision>(() => initialDecision(run, last));
   const rootRef = useRef<HTMLElement>(null);
 
   // With reduced motion and no choice yet, open on the final state.
   const stepIdx = picked ?? (reduced ? last : 0);
-  const step = steps[stepIdx];
+  const atEnd = stepIdx === last;
+  // On the last step the map follows the choice; before it, the try itself.
+  const view = atEnd ? decisionView(decision, steps, run) : null;
+  const step = view ? view.step : steps[stepIdx];
+  const showWalls = view ? view.walls : passed(step);
+  // A new key restarts the red spread, e.g. after Undo the hacker spreads again.
+  const spreadKey = view ? `${stepIdx}:${step.index}:${decision.kind}` : String(stepIdx);
   const maxHop = Math.max(0, ...step.paths.map((p) => p.length - 1));
-  const hop = reduced ? maxHop : spread.step === stepIdx ? spread.hop : 0;
+  const hop = reduced ? maxHop : spread.key === spreadKey ? spread.hop : 0;
   const spreadDone = hop >= maxHop;
 
   const go = (n: number) => {
     const next = Math.min(last, Math.max(0, n));
     setPicked(next);
-    setSpread({ step: next, hop: 0 });
+    setSpread({ key: "", hop: 0 });
     setStarted(true);
   };
   const stopAndGo = (n: number) => {
@@ -161,9 +174,9 @@ export default function Replay({
   // W2: move the red one hop further along the paths.
   useEffect(() => {
     if (reduced || !started || spreadDone) return;
-    const t = setTimeout(() => setSpread({ step: stepIdx, hop: hop + 1 }), HOP_MS);
+    const t = setTimeout(() => setSpread({ key: spreadKey, hop: hop + 1 }), HOP_MS);
     return () => clearTimeout(t);
-  }, [reduced, started, spreadDone, stepIdx, hop]);
+  }, [reduced, started, spreadDone, spreadKey, hop]);
 
   // Auto-play: after a step has fully spread, wait, then show the next one.
   useEffect(() => {
@@ -171,7 +184,7 @@ export default function Replay({
     const t = setTimeout(() => {
       if (stepIdx >= last) return setPlaying(false);
       setPicked(stepIdx + 1);
-      setSpread({ step: stepIdx + 1, hop: 0 });
+      setSpread({ key: "", hop: 0 });
       if (stepIdx + 1 >= last) setPlaying(false);
     }, HOLD_MS);
     return () => clearTimeout(t);
@@ -187,13 +200,13 @@ export default function Replay({
         e.preventDefault();
         setPlaying(false);
         setPicked(stepIdx - 1);
-        setSpread({ step: stepIdx - 1, hop: 0 });
+        setSpread({ key: "", hop: 0 });
         setStarted(true);
       } else if (e.key === "ArrowRight" && stepIdx < last) {
         e.preventDefault();
         setPlaying(false);
         setPicked(stepIdx + 1);
-        setSpread({ step: stepIdx + 1, hop: 0 });
+        setSpread({ key: "", hop: 0 });
         setStarted(true);
       }
     };
@@ -206,7 +219,6 @@ export default function Replay({
     () => step.paths.map((p) => p.slice(0, (started || reduced ? hop : 0) + 1)),
     [step, hop, started, reduced],
   );
-  const success = passed(step);
 
   return (
     <section
@@ -216,6 +228,7 @@ export default function Replay({
       data-step={stepIdx}
       data-spread={spreadDone ? "done" : "spreading"}
       data-playing={playing ? "yes" : "no"}
+      data-decision={decision.kind === "original" ? `original-${decision.why}` : decision.kind}
     >
       <div className="min-w-0 lg:col-span-8">
         <div className="relative h-[60vh] min-h-[420px] border border-line bg-panel">
@@ -230,10 +243,10 @@ export default function Replay({
               hackerPaths={shownPaths}
               blockedRules={step.cut}
               careOk={step.careOk}
-              showWalls={success}
+              showWalls={showWalls}
             />
           </div>
-          <MapCaption key={stepIdx} step={step} />
+          <MapCaption key={spreadKey} step={step} label={view?.label} success={showWalls} />
         </div>
 
         <Controls
@@ -253,18 +266,20 @@ export default function Replay({
         run={run}
         isReal={isReal}
         onPick={stopAndGo}
+        decision={decision}
+        onDecide={setDecision}
       />
 
       <p className="sr-only" aria-live="polite">
-        {`Try ${step.index} of ${last}. ${summary(step)}.`}
+        {`Try ${stepIdx} of ${last}. ${summary(step)}.`}
       </p>
     </section>
   );
 }
 
 // ---------- map caption + success banner ----------
-function MapCaption({ step }: { step: Step }) {
-  if (passed(step)) {
+function MapCaption({ step, label: shownLabel, success }: { step: Step; label?: string; success: boolean }) {
+  if (success) {
     return (
       <div
         role="status"
@@ -272,7 +287,7 @@ function MapCaption({ step }: { step: Step }) {
         style={{ "--delay": "450ms" } as CSSProperties}
       >
         <div className="text-[10px] leading-4 tracking-[0.08em] text-muted">
-          TRY {step.index} <span className="text-subtle">·</span> THIS FIX PASSED THE CHECK
+          {shownLabel ?? `TRY ${step.index}`} <span className="text-subtle">·</span> PASSED THE CHECK
         </div>
         <div className="mt-1 text-[13px] leading-5 tracking-[0.06em] sm:text-[15px]">
           <span className="text-fg">HACKER TRAPPED</span>
@@ -282,7 +297,17 @@ function MapCaption({ step }: { step: Step }) {
       </div>
     );
   }
-  const label = step.start ? "BEFORE ANY FIX" : `TRY ${step.index}`;
+  const label = shownLabel ?? (step.start ? "BEFORE ANY FIX" : `TRY ${step.index}`);
+  if (passed(step)) {
+    // Passed the check but not applied yet: no walls, no success banner.
+    return (
+      <div className="replay-in pointer-events-none absolute top-14 left-4 z-10 sm:top-10 max-w-[calc(100%-2rem)] font-mono text-[10px] leading-4 tracking-[0.08em]">
+        <span className="text-fg">{label}</span>
+        <span className="text-subtle"> · </span>
+        <span className="text-muted">PASSED THE CHECK · WAITING FOR A PERSON</span>
+      </div>
+    );
+  }
   const text = !step.trapped
     ? `HACKER GETS THROUGH · ${step.paths.length} PATH${step.paths.length === 1 ? "" : "S"}`
     : !step.careOk
@@ -419,22 +444,6 @@ function Controls({
 }
 
 // ---------- side panel (W3) ----------
-const approvalText = (run: Run) =>
-  run.result === "no_safe_fix"
-    ? {
-        head: "No safe fix found — a person decides",
-        body: "AutoPatch did not find a fix that passed the check. A person looks at the best tries above and why they failed.",
-      }
-    : run.approval === "auto"
-      ? {
-          head: "Applied automatically, with undo",
-          body: "The fix passed the check and touches no zone used for patient care.",
-        }
-      : {
-          head: "Waiting for a person to approve",
-          body: "The fix passed the check, but it touches a zone used for patient care, so a person must approve it first.",
-        };
-
 function YesNo({ yes, good }: { yes: boolean; good: "care" | "fg" }) {
   // Red only for danger. Green only for working care.
   const cls = !yes ? "text-danger" : good === "care" ? "text-care" : "text-fg";
@@ -447,15 +456,18 @@ function TriesPanel({
   run,
   isReal,
   onPick,
+  decision,
+  onDecide,
 }: {
   steps: Step[];
   stepIdx: number;
   run: Run;
   isReal: boolean;
   onPick: (n: number) => void;
+  decision: Decision;
+  onDecide: (d: Decision) => void;
 }) {
   const last = steps.length - 1;
-  const outcome = approvalText(run);
   return (
     <aside className="min-w-0 lg:col-span-4">
       <h2 className="flex items-baseline justify-between gap-3 border-b border-line pb-3 font-mono text-[11px] text-muted">
@@ -510,14 +522,18 @@ function TriesPanel({
         })}
       </ol>
 
-      {stepIdx === last && (
-        <div className="replay-in mt-5 border border-line-strong p-4" style={{ "--delay": "300ms" } as CSSProperties}>
-          <div className="font-mono text-[10px] tracking-[0.08em] text-muted">
-            RESULT <span className="text-subtle">·</span>{" "}
-            {run.result === "passed" ? "SAFE FIX FOUND" : "NO SAFE FIX"}
-          </div>
-          <p className="mt-2 text-[15px] leading-6 text-fg">{outcome.head}</p>
-          <p className="mt-1 text-[13px] leading-5 text-muted text-pretty">{outcome.body}</p>
+      {stepIdx === last ? (
+        <ApprovalPanel run={run} steps={steps} decision={decision} onDecide={onDecide} />
+      ) : (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border border-dashed border-line px-4 py-2 font-mono text-[10px] leading-4 tracking-[0.08em] text-subtle">
+          <span>THE CHOICE BUTTONS SHOW ON THE LAST TRY</span>
+          <button
+            type="button"
+            onClick={() => onPick(last)}
+            className="-mr-2 min-h-11 px-2 text-muted transition-colors duration-150 hover:text-fg [-webkit-tap-highlight-color:transparent] focus-visible:outline-1 focus-visible:outline-offset-[-4px] focus-visible:outline-accent"
+          >
+            GO TO TRY {last} →
+          </button>
         </div>
       )}
     </aside>
