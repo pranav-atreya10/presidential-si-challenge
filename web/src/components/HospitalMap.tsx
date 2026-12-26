@@ -1,29 +1,102 @@
 "use client";
 
-// P2: 3D hospital map. Draws one box per zone and one line per allowed rule,
-// straight from the hospital file. Falls back to a flat SVG map (W9) when
-// WebGL is not available.
+// P2: hospital map. One box per zone and one line per allowed rule, straight
+// from the hospital file. Two views that look the same:
+//   - 3D (three.js): glowing lines, small light pulses that travel along each
+//     connection in its direction, a slow red "breathing" on the hacked zone.
+//   - FLAT (SVG): used when WebGL is missing or fails (W9), or when the
+//     viewer picks it with the 3D / FLAT switch.
+// Reduced motion (W9): no auto-rotate, no pulses, no breathing. Follows the
+// system setting live.
+//
+// P3 (replay) can color the map with the optional props below. The page does
+// not pass them yet, so the map shows the hospital file as it is.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import type { Hospital } from "@/lib/hospital";
-import { layoutHospital, type MapLayout } from "./hospitalLayout";
+import { layoutHospital, zoneLabel, type MapLayout } from "./hospitalLayout";
+import { monoTextWidth, placeLabels, type LabelItem, type Rect } from "./mapLabels";
+
+export type HospitalMapProps = {
+  hospital: Hospital;
+  /** Zones the hacker has reached. Shown red, like the infected zone. */
+  hackerZones?: string[];
+  /** Rule ids that a fix has cut. Shown as dim dashed lines with no pulses. */
+  blockedRules?: string[];
+  /** false = patient care is broken, so care lines are no longer green. Default true. */
+  careOk?: boolean;
+};
+
+// ---------- shared look ----------
+type ZoneLook = "hacked" | "protect" | "normal";
+type LinkLook = "care" | "plain" | "blocked";
+type MapState = { zone: Map<string, ZoneLook>; link: Map<string, LinkLook> };
+type View = "3d" | "flat";
+// dock: on narrow panels the tooltip sits across the top or bottom instead of at the pointer.
+type Hover = {
+  zone: string;
+  x: number;
+  y: number;
+  flipX: boolean;
+  flipY: boolean;
+  dock: "top" | "bottom" | null;
+};
 
 const FALLBACK = {
-  accent: "#8B7CFF",
-  danger: "#FF4D4D",
-  care: "#3DDC84",
-  line: "rgba(255,255,255,0.25)",
-  fg: "#EDEDED",
+  accent: "#8b7cff",
+  danger: "#ff5c5c",
+  care: "#3ddc97",
+  fg: "#e8e9ec",
 };
 type ColorKey = keyof typeof FALLBACK;
 
-const BOX_W = 1.6;
-const BOX_H = 0.3;
-const BOX_D = 1.2;
+function computeState(
+  layout: MapLayout,
+  hospital: Hospital,
+  hackerZones: string[] | undefined,
+  blockedRules: string[] | undefined,
+  careOk: boolean | undefined,
+): MapState {
+  const hacked = new Set([hospital.infected, ...(hackerZones ?? [])]);
+  const cut = new Set(blockedRules ?? []);
+  const zone = new Map<string, ZoneLook>();
+  for (const n of layout.nodes) {
+    zone.set(n.name, hacked.has(n.name) ? "hacked" : n.kind === "protect" ? "protect" : "normal");
+  }
+  const link = new Map<string, LinkLook>();
+  for (const l of layout.links) {
+    link.set(
+      l.rule.id,
+      cut.has(l.rule.id) ? "blocked" : l.care && careOk !== false ? "care" : "plain",
+    );
+  }
+  return { zone, link };
+}
 
-// ---------- WebGL check (cached, client only) ----------
+/** Zones and rules to keep bright while one zone is hovered. */
+function focusSets(layout: MapLayout, zone: string | null) {
+  if (!zone) return null;
+  const zones = new Set([zone]);
+  const links = new Set<string>();
+  for (const l of layout.links) {
+    if (l.rule.from === zone || l.rule.to === zone) {
+      links.add(l.rule.id);
+      zones.add(l.rule.from);
+      zones.add(l.rule.to);
+    }
+  }
+  return { zones, links };
+}
+
+/** Tooltip anchor inside the map, flipped so it stays inside the panel. */
+function hoverAt(zone: string, x: number, y: number, w: number, h: number): Hover {
+  const dock = w < 540 ? (y > h / 2 ? "top" : "bottom") : null;
+  return { zone, x, y, flipX: x > w - 270, flipY: y > h - 170, dock };
+}
+
+// ---------- browser checks (client only) ----------
 let webglCache: boolean | null = null;
 function hasWebGL(): boolean {
   if (webglCache !== null) return webglCache;
@@ -41,49 +114,45 @@ function hasWebGL(): boolean {
 }
 const noopSubscribe = () => () => {};
 
-// ---------- colors ----------
-function readCssColors(): Record<ColorKey, string> {
-  const out = { ...FALLBACK };
-  const style = getComputedStyle(document.documentElement);
-  for (const key of Object.keys(FALLBACK) as ColorKey[]) {
-    const v = style.getPropertyValue(`--${key}`).trim();
-    if (v) out[key] = v;
-  }
-  return out;
+const RM_QUERY = "(prefers-reduced-motion: reduce)";
+function subscribeReducedMotion(cb: () => void) {
+  const m = window.matchMedia(RM_QUERY);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
 }
-
-/** CSS color string -> three.js color + opacity. Unknown formats use the fallback. */
-function toThree(css: string, fallback: string): { color: THREE.Color; opacity: number } {
-  const rgba = css.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)$/i);
-  if (rgba) {
-    const [, r, g, b, a] = rgba;
-    const alpha = a === undefined ? 1 : a.endsWith("%") ? parseFloat(a) / 100 : parseFloat(a);
-    return {
-      color: new THREE.Color().setRGB(+r / 255, +g / 255, +b / 255, THREE.SRGBColorSpace),
-      opacity: alpha,
-    };
-  }
-  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(css)) {
-    return { color: new THREE.Color(css), opacity: 1 };
-  }
-  return toThree(fallback, "#ffffff");
-}
+const getReducedMotion = () => window.matchMedia(RM_QUERY).matches;
 
 // ---------- component ----------
-export default function HospitalMap({ hospital }: { hospital: Hospital }) {
+export default function HospitalMap({
+  hospital,
+  hackerZones,
+  blockedRules,
+  careOk,
+}: HospitalMapProps) {
   // null on the server and during hydration, then true/false on the client.
   const webgl = useSyncExternalStore(noopSubscribe, hasWebGL, () => null);
+  const reduced = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, () => false);
   const [failed, setFailed] = useState(false);
+  const [choice, setChoice] = useState<View>("3d");
+  const [hover, setHover] = useState<Hover | null>(null);
+
   const layout = useMemo(() => layoutHospital(hospital), [hospital]);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const state = useMemo(
+    () => computeState(layout, hospital, hackerZones, blockedRules, careOk),
+    [layout, hospital, hackerZones, blockedRules, careOk],
+  );
 
-  const use3D = webgl === true && !failed;
+  const can3D = webgl === true && !failed;
+  const view: View | null = webgl === null ? null : can3D ? choice : "flat";
+  const stageRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<SceneApi | null>(null);
+  const hoverZone = hover?.zone ?? null;
 
+  // Build the 3D scene when the 3D view is on.
   useEffect(() => {
-    if (!use3D) return;
-    const container = containerRef.current;
-    if (!container) return;
-
+    if (view !== "3d") return;
+    const stage = stageRef.current;
+    if (!stage) return;
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -92,29 +161,252 @@ export default function HospitalMap({ hospital }: { hospital: Hospital }) {
       const t = setTimeout(() => setFailed(true), 0);
       return () => clearTimeout(t);
     }
-    return buildScene(container, renderer, layout);
-  }, [use3D, layout]);
+    const api = buildScene(stage, renderer, layout, {
+      onHover: setHover,
+      onFail: () => setFailed(true),
+    });
+    sceneRef.current = api;
+    return () => {
+      sceneRef.current = null;
+      api.dispose();
+    };
+  }, [view, layout]);
+
+  // Push colors, motion and hover into the 3D scene.
+  useEffect(() => {
+    if (view === "3d") sceneRef.current?.apply(state);
+  }, [view, state]);
+  useEffect(() => {
+    if (view === "3d") sceneRef.current?.setMotion(!reduced);
+  }, [view, reduced]);
+  useEffect(() => {
+    if (view === "3d") sceneRef.current?.setHover(hoverZone);
+  }, [view, hoverZone]);
+
+  const pick = (v: View) => {
+    setHover(null);
+    setChoice(v);
+  };
 
   return (
     <div
-      ref={containerRef}
-      style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}
-      aria-label={`Map of ${hospital.zones.length} hospital zones`}
-      role="img"
+      className="hospital-map relative h-full w-full overflow-hidden"
+      data-view={view ?? "loading"}
+      data-motion={reduced ? "off" : "on"}
+      data-webgl={webgl === null ? "unknown" : can3D ? "yes" : "no"}
     >
-      {webgl !== null && !use3D && <FlatMap layout={layout} />}
+      <div
+        ref={stageRef}
+        className="absolute inset-0"
+        role="img"
+        aria-label={`Map of ${hospital.zones.length} hospital zones and ${layout.links.length} allowed connections`}
+        hidden={view !== "3d"}
+      />
+      {view === "flat" && (
+        <FlatMap layout={layout} state={state} hoverZone={hoverZone} onHover={setHover} />
+      )}
+
+      {/* 3D / FLAT switch */}
+      <div
+        role="group"
+        aria-label="Map view"
+        className="absolute top-3 right-3 z-20 flex font-mono text-[10px] leading-none tracking-[0.08em]"
+      >
+        {(["3d", "flat"] as const).map((v, i) => {
+          const on = view === v;
+          const disabled = view === null || (v === "3d" && !can3D);
+          return (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={on}
+              disabled={disabled}
+              title={v === "3d" && !can3D && view !== null ? "3D is not available on this device" : undefined}
+              onClick={() => pick(v)}
+              className={[
+                "h-8 min-w-11 border px-2.5 uppercase transition-colors duration-150 [-webkit-tap-highlight-color:transparent]",
+                i > 0 ? "-ml-px" : "",
+                on
+                  ? "relative z-10 border-accent/70 bg-accent-soft text-fg"
+                  : "border-line-strong bg-bg/70 text-muted hover:text-fg",
+                "disabled:cursor-not-allowed disabled:text-subtle disabled:hover:text-subtle",
+                "focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              ].join(" ")}
+            >
+              {v}
+            </button>
+          );
+        })}
+      </div>
+
+      <Legend />
+
+      {hover && (
+        <Tooltip hover={hover} hospital={hospital} state={state} />
+      )}
     </div>
   );
 }
 
+// ---------- legend + tooltip ----------
+function Legend() {
+  return (
+    <ul
+      aria-label="Map key"
+      className="pointer-events-none absolute right-3 bottom-3 z-10 grid grid-cols-2 gap-x-4 gap-y-1.5 border border-line bg-bg/80 px-2.5 py-2 font-mono text-[9px] leading-3 tracking-[0.08em] text-muted sm:flex sm:gap-x-4 sm:text-[10px]"
+    >
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden className="size-2 bg-danger/40 outline-1 -outline-offset-1 outline-danger" />
+        HACKED ZONE
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden className="h-0.5 w-3 bg-care" />
+        PATIENT CARE
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden className="size-2 border border-accent" />
+        PROTECTED
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden className="h-0.5 w-3 bg-fg/40" />
+        OTHER CONNECTION
+      </li>
+    </ul>
+  );
+}
+
+function Tooltip({ hover, hospital, state }: { hover: Hover; hospital: Hospital; state: MapState }) {
+  const look = state.zone.get(hover.zone) ?? "normal";
+  const out = hospital.rules.filter((r) => r.from === hover.zone);
+  const inn = hospital.rules.filter((r) => r.to === hover.zone);
+  const ports = (p: [number, number]) => (p[0] === p[1] ? `${p[0]}` : `${p[0]}-${p[1]}`);
+  const style: CSSProperties =
+    hover.dock === "top"
+      ? { left: 12, right: 12, top: 52 }
+      : hover.dock === "bottom"
+        ? { left: 12, right: 12, bottom: 64 }
+        : {
+            left: hover.x,
+            top: hover.y,
+            transform: `translate(${hover.flipX ? "calc(-100% - 14px)" : "14px"}, ${hover.flipY ? "calc(-100% - 14px)" : "14px"})`,
+          };
+
+  const row = (r: Hospital["rules"][number], dir: "out" | "in") => {
+    const lk = state.link.get(r.id);
+    const other = dir === "out" ? r.to : r.from;
+    const tag =
+      r.action === "block" ? "BLOCK" : lk === "blocked" ? "CUT" : lk === "care" ? "CARE" : "";
+    return (
+      <li key={`${dir}-${r.id}`} className="flex gap-2 whitespace-nowrap">
+        <span className="w-7 text-subtle">{r.id}</span>
+        <span className="text-subtle">{dir === "out" ? "→" : "←"}</span>
+        <span className="text-fg">{zoneLabel(other)}</span>
+        <span className="ml-auto pl-3 text-muted tabular-nums">:{ports(r.ports)}</span>
+        {tag && (
+          <span className={tag === "CARE" ? "text-care" : "text-subtle"}>{tag}</span>
+        )}
+      </li>
+    );
+  };
+
+  return (
+    <div
+      role="tooltip"
+      className="map-tip pointer-events-none absolute z-30 min-w-[200px] border border-line-strong bg-bg/95 px-3 py-2.5 font-mono text-[10px] leading-4 tracking-[0.04em] backdrop-blur-sm"
+      style={style}
+    >
+      <div className="flex items-center gap-3 border-b border-line pb-1.5">
+        <span className={look === "hacked" ? "text-danger" : "text-fg"}>{zoneLabel(hover.zone)}</span>
+        <span
+          className={
+            "ml-auto text-[9px] " +
+            (look === "hacked" ? "text-danger" : look === "protect" ? "text-accent" : "text-subtle")
+          }
+        >
+          {look === "hacked" ? "HACKED" : look === "protect" ? "PROTECTED" : "ZONE"}
+        </span>
+      </div>
+      <div className="mt-1.5 text-[9px] text-subtle">OUT [{out.length}]</div>
+      <ul>{out.length ? out.map((r) => row(r, "out")) : <li className="text-subtle">none</li>}</ul>
+      <div className="mt-1.5 text-[9px] text-subtle">IN [{inn.length}]</div>
+      <ul>{inn.length ? inn.map((r) => row(r, "in")) : <li className="text-subtle">none</li>}</ul>
+    </div>
+  );
+}
+
+// ---------- colors ----------
+function readCssColors(): Record<ColorKey, string> {
+  const out = { ...FALLBACK };
+  const style = getComputedStyle(document.documentElement);
+  for (const key of Object.keys(FALLBACK) as ColorKey[]) {
+    const v = style.getPropertyValue(`--${key}`).trim();
+    if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) out[key] = v;
+  }
+  return out;
+}
+
 // ---------- 3D scene ----------
+const BOX_W = 1.6;
+const BOX_H = 0.3;
+const BOX_D = 1.2;
+const PULSE_SPEED = 1.3; // floor units per second: slow, like quiet traffic
+
+type SceneApi = {
+  apply(state: MapState): void;
+  setMotion(on: boolean): void;
+  setHover(zone: string | null): void;
+  dispose(): void;
+};
+
+type ZoneObj = {
+  name: string;
+  fill: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
+  edges: THREE.LineSegments<THREE.EdgesGeometry, THREE.LineBasicMaterial>;
+  glow: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
+  corners: THREE.Vector3[];
+  tag: HTMLDivElement;
+  size: { w: number; h: number } | null;
+};
+
+type LinkObj = {
+  id: string;
+  line: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+  dashed: THREE.Line<THREE.BufferGeometry, THREE.LineDashedMaterial>;
+  halo: THREE.Mesh<THREE.TubeGeometry, THREE.MeshBasicMaterial>;
+  arrow: THREE.Mesh<THREE.ConeGeometry, THREE.MeshBasicMaterial>;
+  pulses: THREE.Sprite[];
+  path: THREE.Vector3[]; // evenly spaced points, from -> to
+  period: number; // seconds for one pulse to travel the whole line
+};
+
+function makeGlowTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.25, "rgba(255,255,255,0.55)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function buildScene(
   container: HTMLDivElement,
   renderer: THREE.WebGLRenderer,
   layout: MapLayout,
-): () => void {
+  cb: { onHover: (h: Hover | null) => void; onFail: () => void },
+): SceneApi {
   const css = readCssColors();
-  const col = (k: ColorKey) => toThree(css[k], FALLBACK[k]);
+  const C = {
+    accent: new THREE.Color(css.accent),
+    danger: new THREE.Color(css.danger),
+    care: new THREE.Color(css.care),
+    fg: new THREE.Color(css.fg),
+  };
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
@@ -122,15 +414,19 @@ function buildScene(
   canvas.style.display = "block";
   canvas.style.width = "100%";
   canvas.style.height = "100%";
+  canvas.style.cursor = "grab";
+  canvas.style.touchAction = "none";
   container.appendChild(canvas);
 
-  const labels = new CSS2DRenderer();
-  const labelEl = labels.domElement;
-  labelEl.style.position = "absolute";
-  labelEl.style.top = "0";
-  labelEl.style.left = "0";
-  labelEl.style.pointerEvents = "none";
-  container.appendChild(labelEl);
+  // Our own label layer, so labels can be moved to avoid each other.
+  const labelLayer = document.createElement("div");
+  Object.assign(labelLayer.style, {
+    position: "absolute",
+    inset: "0",
+    pointerEvents: "none",
+    overflow: "hidden",
+  });
+  container.appendChild(labelLayer);
 
   const scene = new THREE.Scene();
   const span = Math.max(layout.width, layout.depth, 6);
@@ -139,69 +435,74 @@ function buildScene(
 
   // Floor grid, very faint.
   const gridSize = Math.ceil((span + 6) / 2) * 2;
-  const lineCol = col("line");
-  const grid = new THREE.GridHelper(gridSize, gridSize, lineCol.color, lineCol.color);
+  const grid = new THREE.GridHelper(gridSize, gridSize, C.fg, C.fg);
   const gridMats = Array.isArray(grid.material) ? grid.material : [grid.material];
   for (const m of gridMats) {
     m.transparent = true;
-    m.opacity = 0.08;
+    m.opacity = 0.05;
     m.depthWrite = false;
   }
   scene.add(grid);
 
   // Zones.
   const boxGeo = new THREE.BoxGeometry(BOX_W, BOX_H, BOX_D);
+  const glowGeo = new THREE.BoxGeometry(BOX_W * 1.22, BOX_H * 1.6, BOX_D * 1.26);
   const edgeGeo = new THREE.EdgesGeometry(boxGeo);
-  const zoneStyle = {
-    infected: col("danger"),
-    protect: col("accent"),
-    normal: { color: col("fg").color, opacity: 0.45 },
-  };
+  const zones: ZoneObj[] = [];
   for (const node of layout.nodes) {
-    const style = zoneStyle[node.kind];
-    const group = new THREE.Group();
-    group.position.set(node.x, BOX_H / 2, node.z);
-
     const fill = new THREE.Mesh(
       boxGeo,
-      new THREE.MeshBasicMaterial({
-        color: style.color,
-        transparent: true,
-        opacity: node.kind === "infected" ? 0.14 : 0.05,
-        depthWrite: false,
-      }),
+      new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }),
     );
+    fill.position.set(node.x, BOX_H / 2, node.z);
+    fill.userData.zone = node.name;
     const edges = new THREE.LineSegments(
       edgeGeo,
-      new THREE.LineBasicMaterial({
-        color: style.color,
+      new THREE.LineBasicMaterial({ transparent: true }),
+    );
+    edges.position.copy(fill.position);
+    const glow = new THREE.Mesh(
+      glowGeo,
+      new THREE.MeshBasicMaterial({
         transparent: true,
-        opacity: node.kind === "normal" ? style.opacity : 0.9 * style.opacity,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
       }),
     );
-    group.add(fill, edges);
+    glow.position.copy(fill.position);
+    scene.add(glow, fill, edges);
+
+    const corners: THREE.Vector3[] = [];
+    for (const sx of [-1, 1])
+      for (const sy of [0, 1])
+        for (const sz of [-1, 1])
+          corners.push(new THREE.Vector3(node.x + (sx * BOX_W) / 2, sy * BOX_H, node.z + (sz * BOX_D) / 2));
 
     const tag = document.createElement("div");
     tag.textContent = node.label;
     Object.assign(tag.style, {
-      fontFamily: "var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)",
+      position: "absolute",
+      left: "0",
+      top: "0",
+      fontFamily: "var(--font-mono), ui-monospace, Menlo, monospace",
       fontSize: "10px",
+      lineHeight: "12px",
       letterSpacing: "0.08em",
-      textTransform: "uppercase",
       whiteSpace: "nowrap",
-      color: node.kind === "infected" ? css.danger : css.fg,
-      opacity: node.kind === "infected" ? "1" : "0.75",
+      willChange: "transform",
+      transition: "opacity 160ms cubic-bezier(0.2, 0, 0, 1)",
     });
-    const label = new CSS2DObject(tag);
-    label.position.set(0, BOX_H / 2 + 0.35, 0);
-    group.add(label);
-
-    scene.add(group);
+    labelLayer.appendChild(tag);
+    zones.push({ name: node.name, fill, edges, glow, corners, tag, size: null });
   }
+  const fills = zones.map((z) => z.fill);
 
   // Connections: one per allowed rule, slightly arched.
-  const careCol = col("care");
-  const plainCol = col("line");
+  const glowTex = makeGlowTexture();
+  const tubeSegs = 48;
+  const coneGeo = new THREE.ConeGeometry(0.075, 0.22, 10);
+  const up = new THREE.Vector3(0, 1, 0);
+  const links: LinkObj[] = [];
   for (const link of layout.links) {
     const a = layout.byName.get(link.rule.from);
     const b = layout.byName.get(link.rule.to);
@@ -211,17 +512,62 @@ function buildScene(
     const mid = start.clone().lerp(end, 0.5);
     mid.y += 0.8 + start.distanceTo(end) * 0.12 + link.lane * 0.6;
     const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-    const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(40));
-    const c = link.care ? careCol : plainCol;
-    const line = new THREE.Line(
-      geo,
-      new THREE.LineBasicMaterial({
-        color: c.color,
+    const path = curve.getSpacedPoints(tubeSegs);
+    const lineGeo = new THREE.BufferGeometry().setFromPoints(path);
+
+    const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ transparent: true }));
+    const dashed = new THREE.Line(
+      lineGeo,
+      new THREE.LineDashedMaterial({ transparent: true, dashSize: 0.18, gapSize: 0.14 }),
+    );
+    dashed.computeLineDistances();
+    dashed.visible = false;
+
+    // Glow without post-processing: a faint, wider, additive tube under the line.
+    const halo = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, tubeSegs, 0.07, 6, false),
+      new THREE.MeshBasicMaterial({
         transparent: true,
-        opacity: link.care ? 0.95 : Math.max(c.opacity, 0.35),
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
       }),
     );
-    scene.add(line);
+
+    // Small arrowhead near the end, so direction shows even with no motion.
+    const arrow = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ transparent: true }));
+    curve.getPointAt(0.82, arrow.position);
+    arrow.quaternion.setFromUnitVectors(up, curve.getTangentAt(0.82));
+
+    const length = curve.getLength();
+    const count = Math.max(1, Math.round(length / 3.5));
+    const pulses: THREE.Sprite[] = [];
+    for (let i = 0; i < count; i++) {
+      const s = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: glowTex,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      s.scale.setScalar(0.42);
+      s.userData.phase = i / count + (links.length * 0.137) % 1;
+      s.visible = false;
+      pulses.push(s);
+      scene.add(s);
+    }
+
+    scene.add(halo, line, dashed, arrow);
+    links.push({
+      id: link.rule.id,
+      line,
+      dashed,
+      halo,
+      arrow,
+      pulses,
+      path,
+      period: Math.max(2.4, length / PULSE_SPEED),
+    });
   }
 
   // Controls.
@@ -232,148 +578,533 @@ function buildScene(
   controls.minDistance = span * 0.6;
   controls.maxDistance = span * 5;
   controls.maxPolarAngle = Math.PI * 0.45; // stay above the floor
+  controls.autoRotateSpeed = 0.35;
   controls.target.set(0, 0, 0);
-
-  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const applyMotion = () => {
-    controls.autoRotate = !motionQuery.matches;
-    controls.autoRotateSpeed = 0.35;
-  };
-  applyMotion();
-  motionQuery.addEventListener("change", applyMotion);
   controls.update();
 
-  // Size.
+  // ----- state -----
+  let looks: MapState | null = null;
+  let motionOn = true;
+  let hoverZone: string | null = null;
+  let focus: ReturnType<typeof focusSets> = null;
+  let dirty = true;
+  let fontPx = 10;
+
+  const syncAutoRotate = () => {
+    controls.autoRotate = motionOn && hoverZone === null;
+  };
+  syncAutoRotate();
+
+  // Sets every color and opacity for this frame.
+  const paint = (t: number) => {
+    if (!looks) return;
+    const breath = motionOn ? 0.5 + 0.5 * Math.sin((t * Math.PI * 2) / 3.2) : 0.5;
+
+    for (const z of zones) {
+      const look = looks.zone.get(z.name) ?? "normal";
+      const dim = focus && !focus.zones.has(z.name) ? 0.22 : 1;
+      const color = look === "hacked" ? C.danger : look === "protect" ? C.accent : C.fg;
+      z.fill.material.color.copy(color);
+      z.edges.material.color.copy(color);
+      z.glow.material.color.copy(color);
+      const lit = hoverZone === z.name ? 1.6 : 1;
+      z.fill.material.opacity =
+        dim * lit * (look === "hacked" ? 0.1 + 0.14 * breath : look === "protect" ? 0.07 : 0.04);
+      z.edges.material.opacity = dim * (look === "hacked" ? 0.95 : look === "protect" ? 0.85 : 0.42);
+      z.glow.material.opacity = look === "hacked" ? dim * (0.04 + 0.1 * breath) : 0;
+      z.glow.visible = look === "hacked";
+      z.tag.style.color = look === "hacked" ? css.danger : css.fg;
+      z.tag.dataset.dim = dim < 1 ? "1" : "0";
+    }
+
+    const p = new THREE.Vector3();
+    for (const l of links) {
+      const look = looks.link.get(l.id) ?? "plain";
+      const dim = focus && !focus.links.has(l.id) ? 0.15 : 1;
+      const blocked = look === "blocked";
+      const color = look === "care" ? C.care : C.fg;
+      l.line.visible = !blocked;
+      l.dashed.visible = blocked;
+      l.line.material.color.copy(color);
+      l.line.material.opacity = dim * (look === "care" ? 0.95 : 0.38);
+      l.dashed.material.color.copy(C.fg);
+      l.dashed.material.opacity = dim * 0.28;
+      l.halo.visible = !blocked;
+      l.halo.material.color.copy(look === "care" ? C.care : C.accent);
+      l.halo.material.opacity = dim * (look === "care" ? 0.16 : 0.07);
+      l.arrow.material.color.copy(color);
+      l.arrow.material.opacity = dim * (blocked ? 0.25 : look === "care" ? 0.95 : 0.5);
+
+      const showPulses = motionOn && !blocked;
+      for (const s of l.pulses) {
+        s.visible = showPulses;
+        if (!showPulses) continue;
+        const u = (t / l.period + (s.userData.phase as number)) % 1;
+        const f = u * (l.path.length - 1);
+        const i = Math.floor(f);
+        p.copy(l.path[i]).lerp(l.path[Math.min(i + 1, l.path.length - 1)], f - i);
+        s.position.copy(p);
+        const env = Math.sin(Math.PI * u); // fade in at the start, out at the end
+        s.material.color.copy(look === "care" ? C.care : C.accent);
+        s.material.opacity = dim * env * (look === "care" ? 0.9 : 0.5);
+      }
+    }
+  };
+
+  // Moves labels so they never overlap. Hacked, protected and hovered zones always show.
+  const v = new THREE.Vector3();
+  const placeTags = () => {
+    if (!looks) return;
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    const items: LabelItem[] = zones.map((z) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const c of z.corners) {
+        v.copy(c).project(camera);
+        const sx = (v.x * 0.5 + 0.5) * w;
+        const sy = (-v.y * 0.5 + 0.5) * h;
+        x0 = Math.min(x0, sx); x1 = Math.max(x1, sx);
+        y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+      }
+      if (!z.size) z.size = { w: z.tag.offsetWidth || 60, h: z.tag.offsetHeight || 12 };
+      const look = looks!.zone.get(z.name) ?? "normal";
+      const hovered = hoverZone === z.name;
+      return {
+        box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 },
+        w: z.size.w,
+        h: z.size.h,
+        priority: hovered ? 4 : look === "hacked" ? 3 : look === "protect" ? 2 : 1,
+        always: hovered || look !== "normal",
+      };
+    });
+    const spots = placeLabels(items, { w, h });
+    zones.forEach((z, i) => {
+      const s = spots[i];
+      z.tag.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px)`;
+      const look = looks!.zone.get(z.name) ?? "normal";
+      const base = look === "normal" ? 0.75 : 1;
+      z.tag.style.opacity = s.visible ? String(z.tag.dataset.dim === "1" ? 0.3 : base) : "0";
+    });
+  };
+
+  // ----- size -----
+  const baseDistance = camera.position.distanceTo(controls.target);
   const resize = () => {
     const w = container.clientWidth;
     const h = container.clientHeight;
     if (w === 0 || h === 0) return;
     renderer.setSize(w, h, false);
-    labels.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     // On narrow screens (phones), move the camera back so every zone fits.
-    const fit = baseDistance * Math.max(1, 1.5 / camera.aspect);
+    const fit = baseDistance * Math.max(1, 1.3 / camera.aspect);
     camera.position.sub(controls.target).setLength(fit).add(controls.target);
+    const nextFont = w < 520 ? 9 : 10;
+    if (nextFont !== fontPx) {
+      fontPx = nextFont;
+      for (const z of zones) {
+        z.tag.style.fontSize = `${fontPx}px`;
+        z.tag.style.lineHeight = `${fontPx + 2}px`;
+        z.size = null;
+      }
+    }
+    dirty = true;
   };
-  const baseDistance = camera.position.distanceTo(controls.target);
   resize();
   const ro = new ResizeObserver(resize);
   ro.observe(container);
 
-  // Render loop.
-  let raf = 0;
-  const tick = () => {
-    raf = requestAnimationFrame(tick);
-    controls.update();
-    renderer.render(scene, camera);
-    labels.render(scene, camera);
+  // ----- hover / tap (THREE.Raycaster on the zone boxes) -----
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const hitZone = (clientX: number, clientY: number): string | null => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hit = raycaster.intersectObjects(fills, false)[0];
+    return hit ? (hit.object.userData.zone as string) : null;
   };
-  raf = requestAnimationFrame(tick);
+  const report = (zone: string | null, clientX: number, clientY: number) => {
+    if (!zone) return cb.onHover(null);
+    const r = container.getBoundingClientRect();
+    cb.onHover(hoverAt(zone, clientX - r.left, clientY - r.top, r.width, r.height));
+  };
+  let down: { x: number; y: number } | null = null;
+  let dragging = false;
+  const onMove = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || dragging) return;
+    const zone = hitZone(e.clientX, e.clientY);
+    canvas.style.cursor = zone ? "pointer" : "grab";
+    report(zone, e.clientX, e.clientY);
+  };
+  const onDown = (e: PointerEvent) => {
+    down = { x: e.clientX, y: e.clientY };
+    dragging = true;
+  };
+  const onUp = (e: PointerEvent) => {
+    dragging = false;
+    if (!down) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    down = null;
+    if (moved > 6) return; // that was a drag to turn the map
+    report(hitZone(e.clientX, e.clientY), e.clientX, e.clientY);
+  };
+  const onLeave = (e: PointerEvent) => {
+    if (e.pointerType === "mouse" && !dragging) cb.onHover(null);
+  };
+  canvas.addEventListener("pointermove", onMove);
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointerleave", onLeave);
+  const onLost = (e: Event) => {
+    e.preventDefault();
+    cb.onFail();
+  };
+  canvas.addEventListener("webglcontextlost", onLost);
 
-  // Cleanup (safe under StrictMode double mount).
-  return () => {
-    cancelAnimationFrame(raf);
-    ro.disconnect();
-    motionQuery.removeEventListener("change", applyMotion);
-    controls.dispose();
+  // ----- render loop: only while on screen and the tab is visible -----
+  let raf = 0;
+  let running = false;
+  let onScreen = true;
+  const frame = (now: number) => {
+    raf = requestAnimationFrame(frame);
+    const moved = controls.update();
+    if (!motionOn && !moved && !dirty) return; // still picture: draw only when something changed
+    dirty = false;
+    paint(now / 1000);
+    renderer.render(scene, camera);
+    placeTags();
+  };
+  const sync = () => {
+    const should = onScreen && !document.hidden;
+    if (should && !running) {
+      running = true;
+      dirty = true;
+      raf = requestAnimationFrame(frame);
+    } else if (!should && running) {
+      running = false;
+      cancelAnimationFrame(raf);
+    }
+    container.dataset.rendering = running ? "on" : "off";
+  };
+  const io = new IntersectionObserver((entries) => {
+    onScreen = entries.some((e) => e.isIntersecting);
+    sync();
+  });
+  io.observe(container);
+  document.addEventListener("visibilitychange", sync);
+  sync();
 
-    const geos = new Set<THREE.BufferGeometry>();
-    const mats = new Set<THREE.Material>();
-    scene.traverse((obj) => {
-      if (obj instanceof THREE.Mesh || obj instanceof THREE.Line) {
-        geos.add(obj.geometry);
-        const m = obj.material as THREE.Material | THREE.Material[];
-        (Array.isArray(m) ? m : [m]).forEach((x) => mats.add(x));
-      }
-    });
-    geos.forEach((g) => g.dispose());
-    mats.forEach((m) => m.dispose());
-    scene.clear();
+  return {
+    apply(state) {
+      looks = state;
+      dirty = true;
+    },
+    setMotion(on) {
+      motionOn = on;
+      syncAutoRotate();
+      dirty = true;
+      container.dataset.motion = on ? "on" : "off";
+    },
+    setHover(zone) {
+      hoverZone = zone;
+      focus = focusSets(layout, zone);
+      syncAutoRotate();
+      dirty = true;
+    },
+    dispose() {
+      running = false;
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointerup", onUp);
+      canvas.removeEventListener("pointerleave", onLeave);
+      canvas.removeEventListener("webglcontextlost", onLost);
+      controls.dispose();
 
-    renderer.dispose();
-    renderer.forceContextLoss();
-    canvas.remove();
-    labelEl.remove();
+      const geos = new Set<THREE.BufferGeometry>();
+      const mats = new Set<THREE.Material>();
+      scene.traverse((obj) => {
+        if (obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.Sprite) {
+          geos.add(obj.geometry);
+          const m = obj.material as THREE.Material | THREE.Material[];
+          (Array.isArray(m) ? m : [m]).forEach((x) => mats.add(x));
+        }
+      });
+      geos.forEach((g) => g.dispose());
+      mats.forEach((m) => m.dispose());
+      glowTex.dispose();
+      scene.clear();
+
+      renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.remove();
+      labelLayer.remove();
+      delete container.dataset.rendering;
+    },
   };
 }
 
-// ---------- flat SVG fallback (W9) ----------
-function FlatMap({ layout }: { layout: MapLayout }) {
-  const S = 40; // px per floor unit
-  const pad = 70;
-  const w = layout.width * S + pad * 2;
-  const h = layout.depth * S + pad * 2;
-  const px = (x: number) => x * S + w / 2;
-  const py = (z: number) => z * S + h / 2;
-  const bw = BOX_W * S;
-  const bh = BOX_D * S;
+// ---------- flat SVG map (W9 fallback, and the FLAT view) ----------
+const FLAT_FONT = 10;
+const FLAT_PAD = { x: 64, top: 88, bottom: 88 }; // room for labels, the switch and the key
+
+function FlatMap({
+  layout,
+  state,
+  hoverZone,
+  onHover,
+}: {
+  layout: MapLayout;
+  state: MapState;
+  hoverZone: string | null;
+  onHover: (h: Hover | null) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const { w, h } = size;
+  // Tall, narrow panels (phones): lay the layers top to bottom instead of left to right.
+  const vertical = w > 0 && w < h * 0.9;
+  const extX = vertical ? layout.depth : layout.width;
+  const extY = vertical ? layout.width : layout.depth;
+  const innerW = Math.max(1, w - FLAT_PAD.x * 2);
+  const innerH = Math.max(1, h - FLAT_PAD.top - FLAT_PAD.bottom);
+  // The layout is a diagram, not a floor plan, so each axis may stretch to fill
+  // the panel (up to 2x the other), which keeps labels apart on phones.
+  const fitX = extX ? innerW / extX : 60;
+  const fitY = extY ? innerH / extY : 60;
+  const Sx = Math.min(fitX, 60, fitY * 2);
+  const Sy = Math.min(fitY, 60, fitX * 2);
+  const k = Math.min(1, Math.min(Sx, Sy) / 34); // shrink boxes a bit when space is tight
+  const bw = Math.round(64 * k + 8);
+  const bh = Math.round(30 * k + 6);
+  const cx = FLAT_PAD.x + innerW / 2;
+  const cy = FLAT_PAD.top + innerH / 2;
+  const pos = (n: { x: number; z: number }) =>
+    vertical ? { x: cx + n.z * Sx, y: cy + n.x * Sy } : { x: cx + n.x * Sx, y: cy + n.z * Sy };
+
+  const nodes = layout.nodes.map((n) => {
+    const p = pos(n);
+    const box: Rect = { x: p.x - bw / 2, y: p.y - bh / 2, w: bw, h: bh };
+    return { node: n, p, box, look: state.zone.get(n.name) ?? "normal" };
+  });
+  const focus = focusSets(layout, hoverZone);
+
+  const spots = placeLabels(
+    nodes.map(({ node, box, look }) => ({
+      box,
+      w: monoTextWidth(node.label, FLAT_FONT),
+      h: FLAT_FONT + 2,
+      priority: hoverZone === node.name ? 4 : look === "hacked" ? 3 : look === "protect" ? 2 : 1,
+      always: hoverZone === node.name || look !== "normal",
+    })),
+    { w, h },
+  );
+
+  const byName = new Map(nodes.map((n) => [n.node.name, n]));
+  const inBox = (pt: { x: number; y: number }, b: Rect, m = 3) =>
+    pt.x > b.x - m && pt.x < b.x + b.w + m && pt.y > b.y - m && pt.y < b.y + b.h + m;
 
   const color = {
-    accent: `var(--accent, ${FALLBACK.accent})`,
-    danger: `var(--danger, ${FALLBACK.danger})`,
-    care: `var(--care, ${FALLBACK.care})`,
-    line: `var(--line, ${FALLBACK.line})`,
-    fg: `var(--fg, ${FALLBACK.fg})`,
+    accent: "var(--accent)",
+    danger: "var(--danger)",
+    care: "var(--care)",
+    fg: "var(--fg)",
+  };
+
+  const report = (zone: string, clientX: number, clientY: number) => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    onHover(hoverAt(zone, clientX - r.left, clientY - r.top, r.width, r.height));
+  };
+  const onEnter = (zone: string) => (e: ReactPointerEvent) => {
+    if (e.pointerType === "mouse") report(zone, e.clientX, e.clientY);
+  };
+  // Tap (touch) toggles the tooltip; with a mouse, hover already shows it.
+  const onTap = (zone: string) => (e: ReactMouseEvent) => {
+    e.stopPropagation();
+    const touch = !window.matchMedia("(hover: hover)").matches;
+    if (touch && hoverZone === zone) onHover(null);
+    else report(zone, e.clientX, e.clientY);
   };
 
   return (
-    <svg
-      viewBox={`0 0 ${w} ${h}`}
-      preserveAspectRatio="xMidYMid meet"
-      style={{ width: "100%", height: "100%", display: "block" }}
+    <div
+      ref={ref}
+      className="absolute inset-0"
+      onClick={() => onHover(null)}
+      role="img"
+      aria-label={`Flat map of ${layout.nodes.length} hospital zones and ${layout.links.length} allowed connections`}
     >
-      {layout.links.map((link) => {
-        const a = layout.byName.get(link.rule.from);
-        const b = layout.byName.get(link.rule.to);
-        if (!a || !b) return null;
-        const x1 = px(a.x), y1 = py(a.z), x2 = px(b.x), y2 = py(b.z);
-        const dx = x2 - x1, dy = y2 - y1;
-        const len = Math.hypot(dx, dy) || 1;
-        const bend = 18 + len * 0.1 + link.lane * 14;
-        const cx = (x1 + x2) / 2 - (dy / len) * bend;
-        const cy = (y1 + y2) / 2 + (dx / len) * bend;
-        return (
-          <path
-            key={link.rule.id}
-            d={`M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`}
-            fill="none"
-            style={{ stroke: link.care ? color.care : color.line }}
-            strokeWidth={1}
-          />
-        );
-      })}
-      {layout.nodes.map((n) => {
-        const stroke =
-          n.kind === "infected" ? color.danger : n.kind === "protect" ? color.accent : color.fg;
-        return (
-          <g key={n.name} transform={`translate(${px(n.x)} ${py(n.z)})`}>
-            <rect
-              x={-bw / 2}
-              y={-bh / 2}
-              width={bw}
-              height={bh}
-              style={{ stroke, fill: stroke }}
-              fillOpacity={n.kind === "infected" ? 0.14 : 0.05}
-              strokeOpacity={n.kind === "normal" ? 0.45 : 0.9}
-              strokeWidth={1}
-            />
-            <text
-              y={-bh / 2 - 8}
-              textAnchor="middle"
-              style={{
-                fill: n.kind === "infected" ? color.danger : color.fg,
-                fontFamily: "var(--font-mono, ui-monospace, Menlo, monospace)",
-                fontSize: 10,
-                letterSpacing: "0.08em",
-              }}
-              fillOpacity={n.kind === "infected" ? 1 : 0.75}
-            >
-              {n.label}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+      {w > 0 && (
+        <svg width={w} height={h} style={{ display: "block" }}>
+          <defs>
+            {(["care", "plain", "blocked"] as const).map((lk) => (
+              <marker
+                key={lk}
+                id={`arrow-${lk}`}
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                markerUnits="userSpaceOnUse"
+                orient="auto"
+              >
+                <path
+                  d="M0 1 L9 5 L0 9 Z"
+                  style={{ fill: lk === "care" ? color.care : color.fg }}
+                  fillOpacity={lk === "care" ? 0.95 : lk === "plain" ? 0.55 : 0.3}
+                />
+              </marker>
+            ))}
+          </defs>
+
+          {layout.links.map((link) => {
+            const a = byName.get(link.rule.from);
+            const b = byName.get(link.rule.to);
+            if (!a || !b) return null;
+            const look = state.link.get(link.rule.id) ?? "plain";
+            const { x: x1, y: y1 } = a.p;
+            const { x: x2, y: y2 } = b.p;
+            const dx = x2 - x1, dy = y2 - y1;
+            const len = Math.hypot(dx, dy) || 1;
+            const bend = 18 + len * 0.1 + link.lane * 14;
+            const qx = (x1 + x2) / 2 - (dy / len) * bend;
+            const qy = (y1 + y2) / 2 + (dx / len) * bend;
+            // Sample the curve, then drop the parts hidden under the two boxes,
+            // so the arrowhead lands on the edge of the target box.
+            const pts: { x: number; y: number }[] = [];
+            for (let i = 0; i <= 120; i++) {
+              const t = i / 120, s = 1 - t;
+              const pt = {
+                x: s * s * x1 + 2 * s * t * qx + t * t * x2,
+                y: s * s * y1 + 2 * s * t * qy + t * t * y2,
+              };
+              if (!inBox(pt, a.box) && !inBox(pt, b.box)) pts.push(pt);
+            }
+            if (pts.length < 2) return null;
+            const d = "M " + pts.map((pt) => `${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(" L ");
+            const dim = focus && !focus.links.has(link.rule.id) ? 0.15 : 1;
+            const stroke = look === "care" ? color.care : color.fg;
+            return (
+              <g key={link.rule.id} opacity={dim}>
+                {look !== "blocked" && (
+                  <path
+                    d={d}
+                    fill="none"
+                    strokeWidth={6}
+                    strokeLinecap="round"
+                    style={{ stroke: look === "care" ? color.care : color.accent }}
+                    strokeOpacity={look === "care" ? 0.14 : 0.07}
+                  />
+                )}
+                <path
+                  d={d}
+                  fill="none"
+                  strokeWidth={1}
+                  strokeDasharray={look === "blocked" ? "4 4" : undefined}
+                  style={{ stroke }}
+                  strokeOpacity={look === "care" ? 0.95 : look === "plain" ? 0.4 : 0.28}
+                  markerEnd={`url(#arrow-${look})`}
+                />
+                {look !== "blocked" && (
+                  <path
+                    className="map-pulse"
+                    d={d}
+                    pathLength={100}
+                    fill="none"
+                    strokeWidth={3}
+                    strokeLinecap="round"
+                    strokeDasharray="0.01 99.99"
+                    style={{
+                      stroke: look === "care" ? color.care : color.accent,
+                      animationDuration: `${Math.max(2.4, len / 70).toFixed(2)}s`,
+                    }}
+                    strokeOpacity={look === "care" ? 0.9 : 0.6}
+                  />
+                )}
+              </g>
+            );
+          })}
+
+          {nodes.map(({ node, box, look }, i) => {
+            const stroke = look === "hacked" ? color.danger : look === "protect" ? color.accent : color.fg;
+            const dim = focus && !focus.zones.has(node.name) ? 0.22 : 1;
+            const spot = spots[i];
+            return (
+              <g
+                key={node.name}
+                opacity={dim}
+                tabIndex={0}
+                role="button"
+                aria-label={`${node.label}${look === "hacked" ? ", hacked" : look === "protect" ? ", protected" : ""}`}
+                style={{ cursor: "pointer", outline: "none" }}
+                onPointerEnter={onEnter(node.name)}
+                onPointerLeave={(e) => e.pointerType === "mouse" && onHover(null)}
+                onClick={onTap(node.name)}
+                onFocus={() => {
+                  const r = ref.current?.getBoundingClientRect();
+                  if (r) onHover(hoverAt(node.name, box.x + box.w, box.y + box.h / 2, r.width, r.height));
+                }}
+                onBlur={() => onHover(null)}
+              >
+                {look === "hacked" && (
+                  <rect
+                    className="map-breathe"
+                    x={box.x - 5}
+                    y={box.y - 5}
+                    width={box.w + 10}
+                    height={box.h + 10}
+                    style={{ fill: color.danger }}
+                    fillOpacity={0.08}
+                  />
+                )}
+                <rect
+                  x={box.x + 0.5}
+                  y={box.y + 0.5}
+                  width={box.w - 1}
+                  height={box.h - 1}
+                  style={{ stroke, fill: stroke }}
+                  fillOpacity={
+                    (hoverZone === node.name ? 1.6 : 1) *
+                    (look === "hacked" ? 0.16 : look === "protect" ? 0.07 : 0.04)
+                  }
+                  strokeOpacity={look === "normal" ? 0.42 : 0.9}
+                  strokeWidth={1}
+                />
+                {spot.visible && (
+                  <text
+                    x={spot.x}
+                    y={spot.y + FLAT_FONT * 0.9}
+                    style={{
+                      fill: look === "hacked" ? color.danger : color.fg,
+                      fontFamily: "var(--font-mono), ui-monospace, Menlo, monospace",
+                      fontSize: FLAT_FONT,
+                      letterSpacing: "0.08em",
+                    }}
+                    fillOpacity={look === "normal" ? 0.75 : 1}
+                  >
+                    {node.label}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      )}
+    </div>
   );
 }
