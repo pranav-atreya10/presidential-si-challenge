@@ -1,0 +1,9 @@
+notes from 3 West (nurse mgr) - sorry, typing fast between rounds
+
+- nurses HAVE to get into patient charts all shift. thats the chart server, from the nurse station computers. IT says its the https one, port 443. if charts go down we're back on paper and nobody wants that!!
+- the med pumps (IV pumps) on the floor get their doses + drug library pushed from the nurse station. port 8443 per IT. pumps can NOT lose that connection, patients are on drips
+- guest wifi is just for families/visitors. they dont need anything of ours
+- front desk mostly prints wristbands + checks people in. not sure what they connect to, not patient care as far as i know
+- backups run overnight, thats an IT thing, not us
+
+- M.

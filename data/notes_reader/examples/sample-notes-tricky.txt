@@ -1,0 +1,9 @@
+3 West - updated notes after huddle (tues)
+
+1) charts: nurse station -> chart server, https 443. MUST work. (same as last time)
+2) med pumps!! nurse station -> med pumps, 8443. MUST work
+3) ALSO the pharmacy robot pulls med orders off the chart server, port 9100 i think? Dr. K says it matters for the night shift
+4) reminder charts on 443 from the nurse station computers are the #1 thing. dont let anyone cut that
+5) guest wifi = visitors only, ignore
+
+ok thats it, ask me if anything is unclear
