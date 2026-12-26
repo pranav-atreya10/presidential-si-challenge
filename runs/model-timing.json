@@ -1,0 +1,35 @@
+{
+  "model": "qwen3:4b",
+  "cases": [
+    {
+      "hospital": "sample",
+      "result": "passed",
+      "tries": 1,
+      "seconds": 64.384
+    },
+    {
+      "hospital": "practice-01",
+      "result": "no_safe_fix",
+      "tries": 1,
+      "seconds": 58.324
+    },
+    {
+      "hospital": "practice-02",
+      "result": "passed",
+      "tries": 1,
+      "seconds": 15.639
+    },
+    {
+      "hospital": "practice-03",
+      "result": "passed",
+      "tries": 1,
+      "seconds": 25.266
+    },
+    {
+      "hospital": "practice-04",
+      "result": "passed",
+      "tries": 1,
+      "seconds": 24.905
+    }
+  ]
+}

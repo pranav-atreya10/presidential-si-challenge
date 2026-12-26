@@ -1,0 +1,41 @@
+{
+  "hospital": "sample",
+  "model": "qwen3:4b",
+  "instructions_version": 1,
+  "lessons_used": [],
+  "tries": [
+    {
+      "n": 1,
+      "new_rules": [
+        {
+          "id": "r6",
+          "from": "front_desk",
+          "to": "chart_server",
+          "ports": [
+            443,
+            3389
+          ],
+          "action": "block"
+        },
+        {
+          "id": "r7",
+          "from": "front_desk",
+          "to": "nurse_station",
+          "ports": [
+            1,
+            65535
+          ],
+          "action": "block"
+        }
+      ],
+      "why": "The hospital has a compromised zone (front_desk) and must protect chart_server, med_pump, and backup. The previous rules allow paths that hackers can exploit: front_desk -> chart_server -> backup and front_desk -> chart_server, front_desk -> nurse_station -> med_pump. The goal is to block the hacker paths without disrupting the must_work connections (nurse_station to chart_server on port 443 and nurse_station to med_pump on port 8443).",
+      "trapped": true,
+      "care_ok": true,
+      "hacker_paths": [],
+      "broken_care": [],
+      "seconds": 64.327
+    }
+  ],
+  "result": "passed",
+  "approval": "needs_person"
+}
