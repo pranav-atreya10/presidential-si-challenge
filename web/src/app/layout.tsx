@@ -3,7 +3,7 @@ import { Inter_Tight, JetBrains_Mono } from "next/font/google";
 import SiteHeader from "@/components/SiteHeader";
 import PageLabel from "@/components/PageLabel";
 import { currentRun, currentRunIsReal } from "@/lib/currentRun";
-import { currentResults, currentResultsAreReal } from "@/lib/currentResults";
+import { currentResults } from "@/lib/currentResults";
 import "./globals.css";
 
 const sans = Inter_Tight({
@@ -36,14 +36,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Sticky top bar. W6: the honesty label is in it, so it is always
             visible and never covers the replay buttons. It shows the replay
             label on /dashboard, the results label on /results, and a plain
-            "simulation only" label on /. The first two say TEST DATA
-            until a real file is picked in lib/currentRun.ts or
-            lib/currentResults.ts. */}
+            "simulation only" label on /. The replay label says TEST DATA
+            unless lib/currentRun.ts picks a real run. The results label
+            says the numbers are real (lib/currentResults.ts) and that the
+            final exam has not been run yet. */}
         <div className="sticky top-0 z-50 bg-bg/90 backdrop-blur-sm">
           <SiteHeader />
           <PageLabel
             replay={{ isReal: currentRunIsReal, hospital: currentRun.hospital, model: currentRun.model }}
-            results={{ isReal: currentResultsAreReal, model: currentResults.model, madeAt: currentResults.made_at }}
+            results={{ model: currentResults.model }}
           />
         </div>
         {children}

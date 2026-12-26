@@ -1,20 +1,17 @@
 // The ONE place that picks which run the website replays.
 //
-// Right now there is no real run yet (Atharv's engine, job A3, makes them in
-// /runs). So this uses a TEST file that Pranav wrote by hand from the spec's
-// four-results table. The replay label says "TEST DATA" while it is used.
-//
-// When /runs/<id>.json exists, import it here:
-//   1. import runFile from "../../../runs/<id>.json";
-//   2. set RUN_SOURCE to "runs-folder".
+// It now plays Atharv's REAL saved run of the sample hospital (/runs/demo.json,
+// made by the engine, job A3). The old hand-made test file is still in
+// web/src/data/test-run-sample.json: to go back, import it and set RUN_SOURCE
+// to "test-file".
 // The label only says "REPLAY OF A REAL SAVED RUN" when the file comes from
 // /runs AND its model is not marked as test data.
-import testRun from "@/data/test-run-sample.json";
+import realRun from "../../../runs/demo.json";
 import { sampleHospital } from "./hospital";
 import { isTestRun, parseRun } from "./run";
 
-const runFile: unknown = testRun;
-const RUN_SOURCE = "test-file" as "test-file" | "runs-folder";
+const runFile: unknown = realRun;
+const RUN_SOURCE = "runs-folder" as "test-file" | "runs-folder";
 
 export const currentHospital = sampleHospital;
 

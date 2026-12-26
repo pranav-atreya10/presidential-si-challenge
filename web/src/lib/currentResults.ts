@@ -1,21 +1,26 @@
-// The ONE place that picks which results file the /results page shows.
+// The ONE place that picks which results files the /results page shows.
 //
-// Right now there is no real results file yet (Atharv's engine, job A7, makes
-// it). So this uses a TEST file that Pranav wrote by hand with made-up numbers.
-// The page says "TEST DATA · NOT REAL RESULTS" while it is used.
+// These are the REAL files that Atharv's engine saved in /runs (jobs A4, A5, A7).
+// The answer files in /data say which practice and gate hospitals have no safe
+// fix at all. The final-exam results file does not exist yet: when it does,
+// add it here and in lib/results.ts.
 //
-// When the real file exists (for example /runs/results.json), import it here:
-//   1. import resultsFile from "../../../runs/results.json";
-//   2. set RESULTS_SOURCE to "runs-folder".
-// The page only drops the TEST DATA banner when the file comes from /runs AND
-// its "source" is not marked as test data.
-import testResults from "@/data/test-results-sample.json";
-import { isTestResults, parseResults } from "./results";
+// loadResults checks every file and throws a clear error (so the build fails)
+// if one is broken.
+import practiceAnswers from "../../../data/practice/answers.json";
+import gateAnswers from "../../../data/gate/answers.json";
+import guidance from "../../../runs/guidance.json";
+import lessons from "../../../runs/lessons.json";
+import practice from "../../../runs/practice-baselines.json";
+import { loadResults } from "./results";
 
-const resultsFile: unknown = testResults;
-const RESULTS_SOURCE = "test-file" as "test-file" | "runs-folder";
+export const currentResults = loadResults({
+  practice: practice as unknown,
+  practiceAnswers: practiceAnswers as unknown,
+  lessons: lessons as unknown,
+  guidance: guidance as unknown,
+  gateAnswers: gateAnswers as unknown,
+});
 
-// Throws a clear error (and fails the build) if the file is broken.
-export const currentResults = parseResults(resultsFile);
-
-export const currentResultsAreReal = RESULTS_SOURCE === "runs-folder" && !isTestResults(currentResults);
+/** Paths shown on the page, so anyone can open the same files. */
+export const RESULTS_FILES = ["runs/practice-baselines.json", "runs/lessons.json", "runs/guidance.json"];
