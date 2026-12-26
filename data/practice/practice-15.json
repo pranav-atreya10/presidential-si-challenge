@@ -1,0 +1,27 @@
+{
+  "id": "practice-15",
+  "mode": "attack",
+  "zones": ["icu_monitors", "lab_results_db", "med_pump", "nurse_station", "pharmacy_db", "icu_station", "lab"],
+  "rules": [
+    {"id": "r1", "from": "lab", "to": "lab_results_db", "ports": [5432, 5432], "action": "allow"},
+    {"id": "r2", "from": "icu_station", "to": "icu_monitors", "ports": [1, 65535], "action": "allow"},
+    {"id": "r3", "from": "nurse_station", "to": "med_pump", "ports": [8443, 8443], "action": "allow"},
+    {"id": "r4", "from": "nurse_station", "to": "pharmacy_db", "ports": [1, 65535], "action": "allow"},
+    {"id": "r5", "from": "nurse_station", "to": "lab", "ports": [1, 65535], "action": "allow"},
+    {"id": "r6", "from": "lab", "to": "icu_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r7", "from": "icu_station", "to": "lab_results_db", "ports": [1, 65535], "action": "allow"},
+    {"id": "r8", "from": "med_pump", "to": "lab", "ports": [2575, 2575], "action": "allow"},
+    {"id": "r9", "from": "lab_results_db", "to": "med_pump", "ports": [53, 2899], "action": "allow"},
+    {"id": "r10", "from": "icu_monitors", "to": "nurse_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r11", "from": "med_pump", "to": "lab_results_db", "ports": [25, 2866], "action": "allow"},
+    {"id": "r12", "from": "icu_monitors", "to": "lab", "ports": [8443, 10847], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Lab saves test results", "from": "lab", "to": "lab_results_db", "port": 5432},
+    {"name": "ICU staff watch patient monitors", "from": "icu_station", "to": "icu_monitors", "port": 2575},
+    {"name": "Nurses control medicine pumps", "from": "nurse_station", "to": "med_pump", "port": 8443},
+    {"name": "Nurses check prescriptions", "from": "nurse_station", "to": "pharmacy_db", "port": 1433}
+  ],
+  "infected": "nurse_station",
+  "protect": ["icu_monitors", "lab_results_db", "med_pump", "pharmacy_db"]
+}

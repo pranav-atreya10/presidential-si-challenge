@@ -1,0 +1,31 @@
+{
+  "id": "practice-05",
+  "mode": "attack",
+  "zones": ["lab_results_db", "lab", "med_pump", "pharmacy_db", "pharmacy", "cafeteria_kiosk", "nurse_station", "icu_station", "icu_monitors"],
+  "rules": [
+    {"id": "r1", "from": "pharmacy", "to": "pharmacy_db", "ports": [1383, 1791], "action": "allow"},
+    {"id": "r2", "from": "nurse_station", "to": "cafeteria_kiosk", "ports": [5432, 5432], "action": "block"},
+    {"id": "r3", "from": "nurse_station", "to": "med_pump", "ports": [8443, 8443], "action": "allow"},
+    {"id": "r4", "from": "icu_station", "to": "icu_monitors", "ports": [2575, 2575], "action": "allow"},
+    {"id": "r5", "from": "lab", "to": "lab_results_db", "ports": [1, 65535], "action": "allow"},
+    {"id": "r6", "from": "cafeteria_kiosk", "to": "lab_results_db", "ports": [1, 65535], "action": "allow"},
+    {"id": "r7", "from": "lab_results_db", "to": "icu_station", "ports": [1433, 2372], "action": "allow"},
+    {"id": "r8", "from": "icu_station", "to": "nurse_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r9", "from": "nurse_station", "to": "icu_monitors", "ports": [1, 65535], "action": "allow"},
+    {"id": "r10", "from": "nurse_station", "to": "icu_station", "ports": [445, 445], "action": "allow"},
+    {"id": "r11", "from": "icu_monitors", "to": "lab_results_db", "ports": [3389, 5379], "action": "allow"},
+    {"id": "r12", "from": "icu_station", "to": "cafeteria_kiosk", "ports": [1, 65535], "action": "allow"},
+    {"id": "r13", "from": "icu_monitors", "to": "lab_results_db", "ports": [53, 844], "action": "allow"},
+    {"id": "r14", "from": "lab", "to": "med_pump", "ports": [104, 104], "action": "allow"},
+    {"id": "r15", "from": "lab_results_db", "to": "icu_station", "ports": [53, 1998], "action": "allow"},
+    {"id": "r16", "from": "cafeteria_kiosk", "to": "lab", "ports": [53, 53], "action": "block"}
+  ],
+  "must_work": [
+    {"name": "Pharmacy checks prescriptions", "from": "pharmacy", "to": "pharmacy_db", "port": 1433},
+    {"name": "Nurses control medicine pumps", "from": "nurse_station", "to": "med_pump", "port": 8443},
+    {"name": "ICU staff watch patient monitors", "from": "icu_station", "to": "icu_monitors", "port": 2575},
+    {"name": "Lab saves test results", "from": "lab", "to": "lab_results_db", "port": 5432}
+  ],
+  "infected": "cafeteria_kiosk",
+  "protect": ["lab_results_db", "med_pump", "pharmacy_db", "icu_monitors"]
+}

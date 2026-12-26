@@ -1,0 +1,26 @@
+{
+  "id": "gate-13",
+  "mode": "attack",
+  "zones": ["email_server", "front_desk", "printer_room", "vendor_vpn", "chart_server", "it_admin", "radiology", "er_desk", "imaging_server"],
+  "rules": [
+    {"id": "r1", "from": "radiology", "to": "imaging_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r2", "from": "front_desk", "to": "email_server", "ports": [8080, 8080], "action": "block"},
+    {"id": "r3", "from": "er_desk", "to": "chart_server", "ports": [328, 574], "action": "allow"},
+    {"id": "r4", "from": "printer_room", "to": "chart_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r5", "from": "radiology", "to": "vendor_vpn", "ports": [1, 65535], "action": "allow"},
+    {"id": "r6", "from": "it_admin", "to": "printer_room", "ports": [3389, 3389], "action": "allow"},
+    {"id": "r7", "from": "front_desk", "to": "it_admin", "ports": [25, 25], "action": "allow"},
+    {"id": "r8", "from": "it_admin", "to": "front_desk", "ports": [2575, 2575], "action": "allow"},
+    {"id": "r9", "from": "chart_server", "to": "radiology", "ports": [1433, 3710], "action": "allow"},
+    {"id": "r10", "from": "radiology", "to": "email_server", "ports": [873, 873], "action": "allow"},
+    {"id": "r11", "from": "radiology", "to": "printer_room", "ports": [104, 445], "action": "allow"},
+    {"id": "r12", "from": "vendor_vpn", "to": "printer_room", "ports": [3389, 5739], "action": "allow"},
+    {"id": "r13", "from": "er_desk", "to": "imaging_server", "ports": [1433, 1875], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Radiology saves scans", "from": "radiology", "to": "imaging_server", "port": 104},
+    {"name": "ER staff open patient charts", "from": "er_desk", "to": "chart_server", "port": 443}
+  ],
+  "infected": "printer_room",
+  "protect": ["chart_server", "imaging_server"]
+}

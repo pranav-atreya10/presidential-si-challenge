@@ -1,0 +1,28 @@
+{
+  "id": "gate-05",
+  "mode": "attack",
+  "zones": ["lab", "radiology", "er_desk", "surgery_suite", "hr_office", "front_desk", "chart_server", "imaging_server", "billing"],
+  "rules": [
+    {"id": "r1", "from": "er_desk", "to": "chart_server", "ports": [440, 572], "action": "allow"},
+    {"id": "r2", "from": "lab", "to": "chart_server", "ports": [338, 694], "action": "allow"},
+    {"id": "r3", "from": "surgery_suite", "to": "imaging_server", "ports": [104, 104], "action": "allow"},
+    {"id": "r4", "from": "radiology", "to": "imaging_server", "ports": [1, 473], "action": "allow"},
+    {"id": "r5", "from": "radiology", "to": "billing", "ports": [80, 1991], "action": "allow"},
+    {"id": "r6", "from": "billing", "to": "imaging_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r7", "from": "billing", "to": "front_desk", "ports": [5432, 5432], "action": "allow"},
+    {"id": "r8", "from": "imaging_server", "to": "er_desk", "ports": [104, 104], "action": "allow"},
+    {"id": "r9", "from": "hr_office", "to": "billing", "ports": [1, 65535], "action": "allow"},
+    {"id": "r10", "from": "radiology", "to": "imaging_server", "ports": [8443, 8443], "action": "block"},
+    {"id": "r11", "from": "chart_server", "to": "billing", "ports": [1, 65535], "action": "allow"},
+    {"id": "r12", "from": "chart_server", "to": "hr_office", "ports": [8443, 8443], "action": "block"},
+    {"id": "r13", "from": "front_desk", "to": "surgery_suite", "ports": [104, 1429], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "ER staff open patient charts", "from": "er_desk", "to": "chart_server", "port": 443},
+    {"name": "Lab sends results to patient charts", "from": "lab", "to": "chart_server", "port": 443},
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104},
+    {"name": "Radiology saves scans", "from": "radiology", "to": "imaging_server", "port": 104}
+  ],
+  "infected": "radiology",
+  "protect": ["chart_server", "imaging_server"]
+}

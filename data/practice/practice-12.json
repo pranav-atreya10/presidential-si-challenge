@@ -1,0 +1,28 @@
+{
+  "id": "practice-12",
+  "mode": "attack",
+  "zones": ["er_desk", "pharmacy", "printer_room", "nurse_station", "chart_server", "email_server", "vendor_vpn", "billing", "pharmacy_db"],
+  "rules": [
+    {"id": "r1", "from": "pharmacy", "to": "pharmacy_db", "ports": [1286, 1714], "action": "allow"},
+    {"id": "r2", "from": "nurse_station", "to": "pharmacy_db", "ports": [1258, 1772], "action": "allow"},
+    {"id": "r3", "from": "er_desk", "to": "chart_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r4", "from": "email_server", "to": "chart_server", "ports": [80, 80], "action": "allow"},
+    {"id": "r5", "from": "nurse_station", "to": "chart_server", "ports": [80, 80], "action": "block"},
+    {"id": "r6", "from": "printer_room", "to": "billing", "ports": [1433, 2795], "action": "allow"},
+    {"id": "r7", "from": "nurse_station", "to": "chart_server", "ports": [25, 25], "action": "block"},
+    {"id": "r8", "from": "pharmacy_db", "to": "chart_server", "ports": [80, 665], "action": "allow"},
+    {"id": "r9", "from": "pharmacy", "to": "nurse_station", "ports": [2575, 3484], "action": "allow"},
+    {"id": "r10", "from": "billing", "to": "printer_room", "ports": [1, 65535], "action": "allow"},
+    {"id": "r11", "from": "vendor_vpn", "to": "printer_room", "ports": [5432, 5432], "action": "allow"},
+    {"id": "r12", "from": "pharmacy_db", "to": "pharmacy", "ports": [8080, 8412], "action": "allow"},
+    {"id": "r13", "from": "pharmacy_db", "to": "pharmacy", "ports": [443, 443], "action": "allow"},
+    {"id": "r14", "from": "pharmacy_db", "to": "nurse_station", "ports": [5432, 5432], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Pharmacy checks prescriptions", "from": "pharmacy", "to": "pharmacy_db", "port": 1433},
+    {"name": "Nurses check prescriptions", "from": "nurse_station", "to": "pharmacy_db", "port": 1433},
+    {"name": "ER staff open patient charts", "from": "er_desk", "to": "chart_server", "port": 443}
+  ],
+  "infected": "email_server",
+  "protect": ["chart_server", "pharmacy_db"]
+}

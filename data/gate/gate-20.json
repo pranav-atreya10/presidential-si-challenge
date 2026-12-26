@@ -1,0 +1,23 @@
+{
+  "id": "gate-20",
+  "mode": "attack",
+  "zones": ["badge_system", "cafeteria_kiosk", "email_server", "nurse_station", "printer_room", "lab", "chart_server", "lab_results_db", "hr_office"],
+  "rules": [
+    {"id": "r1", "from": "lab", "to": "lab_results_db", "ports": [1, 65535], "action": "allow"},
+    {"id": "r2", "from": "nurse_station", "to": "chart_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r3", "from": "nurse_station", "to": "hr_office", "ports": [1, 65535], "action": "allow"},
+    {"id": "r4", "from": "badge_system", "to": "lab_results_db", "ports": [80, 80], "action": "block"},
+    {"id": "r5", "from": "hr_office", "to": "chart_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r6", "from": "chart_server", "to": "lab_results_db", "ports": [1, 65535], "action": "allow"},
+    {"id": "r7", "from": "hr_office", "to": "lab", "ports": [80, 80], "action": "allow"},
+    {"id": "r8", "from": "email_server", "to": "nurse_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r9", "from": "printer_room", "to": "chart_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r10", "from": "lab_results_db", "to": "chart_server", "ports": [8080, 8080], "action": "block"}
+  ],
+  "must_work": [
+    {"name": "Lab saves test results", "from": "lab", "to": "lab_results_db", "port": 5432},
+    {"name": "Nurses open patient charts", "from": "nurse_station", "to": "chart_server", "port": 443}
+  ],
+  "infected": "nurse_station",
+  "protect": ["chart_server", "lab_results_db"]
+}

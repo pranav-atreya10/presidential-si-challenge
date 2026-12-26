@@ -1,0 +1,25 @@
+{
+  "id": "practice-13",
+  "mode": "attack",
+  "zones": ["imaging_server", "lab_results_db", "hr_office", "surgery_suite", "chart_server", "nurse_station", "lab"],
+  "rules": [
+    {"id": "r1", "from": "nurse_station", "to": "chart_server", "ports": [443, 443], "action": "allow"},
+    {"id": "r2", "from": "lab", "to": "lab_results_db", "ports": [5088, 5738], "action": "allow"},
+    {"id": "r3", "from": "surgery_suite", "to": "imaging_server", "ports": [104, 104], "action": "allow"},
+    {"id": "r4", "from": "lab", "to": "lab_results_db", "ports": [3389, 3389], "action": "block"},
+    {"id": "r5", "from": "hr_office", "to": "chart_server", "ports": [8080, 8080], "action": "allow"},
+    {"id": "r6", "from": "nurse_station", "to": "chart_server", "ports": [22, 22], "action": "allow"},
+    {"id": "r7", "from": "lab_results_db", "to": "surgery_suite", "ports": [53, 53], "action": "block"},
+    {"id": "r8", "from": "lab_results_db", "to": "imaging_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r9", "from": "nurse_station", "to": "hr_office", "ports": [104, 2210], "action": "allow"},
+    {"id": "r10", "from": "hr_office", "to": "imaging_server", "ports": [8080, 8080], "action": "allow"},
+    {"id": "r11", "from": "lab", "to": "imaging_server", "ports": [1, 65535], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Nurses open patient charts", "from": "nurse_station", "to": "chart_server", "port": 443},
+    {"name": "Lab saves test results", "from": "lab", "to": "lab_results_db", "port": 5432},
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104}
+  ],
+  "infected": "hr_office",
+  "protect": ["imaging_server", "lab_results_db", "chart_server"]
+}

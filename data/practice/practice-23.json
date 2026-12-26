@@ -1,0 +1,29 @@
+{
+  "id": "practice-23",
+  "mode": "attack",
+  "zones": ["surgery_suite", "imaging_server", "billing", "nurse_station", "chart_server", "pharmacy", "pharmacy_db", "hr_office"],
+  "rules": [
+    {"id": "r1", "from": "hr_office", "to": "pharmacy", "ports": [25, 25], "action": "block"},
+    {"id": "r2", "from": "pharmacy", "to": "pharmacy_db", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r3", "from": "nurse_station", "to": "chart_server", "ports": [262, 497], "action": "allow"},
+    {"id": "r4", "from": "surgery_suite", "to": "imaging_server", "ports": [104, 104], "action": "allow"},
+    {"id": "r5", "from": "billing", "to": "nurse_station", "ports": [8080, 8080], "action": "allow"},
+    {"id": "r6", "from": "nurse_station", "to": "pharmacy", "ports": [104, 104], "action": "block"},
+    {"id": "r7", "from": "nurse_station", "to": "chart_server", "ports": [8080, 9752], "action": "allow"},
+    {"id": "r8", "from": "pharmacy_db", "to": "surgery_suite", "ports": [104, 104], "action": "allow"},
+    {"id": "r9", "from": "nurse_station", "to": "chart_server", "ports": [53, 1206], "action": "allow"},
+    {"id": "r10", "from": "pharmacy_db", "to": "billing", "ports": [25, 25], "action": "allow"},
+    {"id": "r11", "from": "surgery_suite", "to": "hr_office", "ports": [3389, 5919], "action": "allow"},
+    {"id": "r12", "from": "hr_office", "to": "nurse_station", "ports": [104, 2386], "action": "allow"},
+    {"id": "r13", "from": "billing", "to": "pharmacy_db", "ports": [1433, 2388], "action": "allow"},
+    {"id": "r14", "from": "pharmacy", "to": "nurse_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r15", "from": "hr_office", "to": "surgery_suite", "ports": [1, 65535], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Pharmacy checks prescriptions", "from": "pharmacy", "to": "pharmacy_db", "port": 1433},
+    {"name": "Nurses open patient charts", "from": "nurse_station", "to": "chart_server", "port": 443},
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104}
+  ],
+  "infected": "billing",
+  "protect": ["imaging_server", "chart_server", "pharmacy_db"]
+}

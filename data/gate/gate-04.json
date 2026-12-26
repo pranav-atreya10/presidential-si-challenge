@@ -1,0 +1,23 @@
+{
+  "id": "gate-04",
+  "mode": "attack",
+  "zones": ["icu_station", "icu_monitors", "pharmacy_db", "lab", "nurse_station", "billing", "chart_server"],
+  "rules": [
+    {"id": "r1", "from": "icu_station", "to": "icu_monitors", "ports": [2575, 2575], "action": "allow"},
+    {"id": "r2", "from": "lab", "to": "chart_server", "ports": [443, 443], "action": "allow"},
+    {"id": "r3", "from": "nurse_station", "to": "pharmacy_db", "ports": [1334, 1528], "action": "allow"},
+    {"id": "r4", "from": "billing", "to": "icu_monitors", "ports": [25, 2721], "action": "allow"},
+    {"id": "r5", "from": "icu_monitors", "to": "icu_station", "ports": [8080, 8080], "action": "allow"},
+    {"id": "r6", "from": "nurse_station", "to": "lab", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r7", "from": "icu_station", "to": "lab", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r8", "from": "pharmacy_db", "to": "nurse_station", "ports": [5432, 5432], "action": "block"},
+    {"id": "r9", "from": "billing", "to": "icu_monitors", "ports": [22, 22], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "ICU staff watch patient monitors", "from": "icu_station", "to": "icu_monitors", "port": 2575},
+    {"name": "Lab sends results to patient charts", "from": "lab", "to": "chart_server", "port": 443},
+    {"name": "Nurses check prescriptions", "from": "nurse_station", "to": "pharmacy_db", "port": 1433}
+  ],
+  "infected": "billing",
+  "protect": ["icu_monitors", "pharmacy_db", "chart_server"]
+}

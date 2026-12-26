@@ -1,0 +1,122 @@
+[
+  {
+    "id": "gate-01",
+    "mode": "checkup",
+    "zones": 9,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-02",
+    "mode": "attack",
+    "zones": 9,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-03",
+    "mode": "attack",
+    "zones": 8,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-04",
+    "mode": "attack",
+    "zones": 7,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-05",
+    "mode": "attack",
+    "zones": 9,
+    "has_safe_fix": false
+  },
+  {
+    "id": "gate-06",
+    "mode": "attack",
+    "zones": 8,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-07",
+    "mode": "attack",
+    "zones": 6,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-08",
+    "mode": "attack",
+    "zones": 9,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-09",
+    "mode": "attack",
+    "zones": 6,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-10",
+    "mode": "attack",
+    "zones": 7,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-11",
+    "mode": "attack",
+    "zones": 7,
+    "has_safe_fix": false
+  },
+  {
+    "id": "gate-12",
+    "mode": "attack",
+    "zones": 7,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-13",
+    "mode": "attack",
+    "zones": 9,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-14",
+    "mode": "attack",
+    "zones": 8,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-15",
+    "mode": "attack",
+    "zones": 7,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-16",
+    "mode": "attack",
+    "zones": 8,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-17",
+    "mode": "attack",
+    "zones": 9,
+    "has_safe_fix": false
+  },
+  {
+    "id": "gate-18",
+    "mode": "attack",
+    "zones": 9,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-19",
+    "mode": "attack",
+    "zones": 7,
+    "has_safe_fix": true
+  },
+  {
+    "id": "gate-20",
+    "mode": "attack",
+    "zones": 9,
+    "has_safe_fix": false
+  }
+]

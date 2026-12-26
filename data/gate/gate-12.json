@@ -1,0 +1,24 @@
+{
+  "id": "gate-12",
+  "mode": "attack",
+  "zones": ["chart_server", "badge_system", "backup", "surgery_suite", "front_desk", "imaging_server", "it_admin"],
+  "rules": [
+    {"id": "r1", "from": "surgery_suite", "to": "imaging_server", "ports": [104, 104], "action": "allow"},
+    {"id": "r2", "from": "chart_server", "to": "backup", "ports": [529, 1170], "action": "allow"},
+    {"id": "r3", "from": "front_desk", "to": "it_admin", "ports": [53, 1466], "action": "allow"},
+    {"id": "r4", "from": "surgery_suite", "to": "badge_system", "ports": [5432, 5432], "action": "block"},
+    {"id": "r5", "from": "it_admin", "to": "badge_system", "ports": [104, 104], "action": "allow"},
+    {"id": "r6", "from": "badge_system", "to": "chart_server", "ports": [3389, 3389], "action": "allow"},
+    {"id": "r7", "from": "front_desk", "to": "backup", "ports": [873, 2907], "action": "allow"},
+    {"id": "r8", "from": "backup", "to": "it_admin", "ports": [80, 80], "action": "allow"},
+    {"id": "r9", "from": "imaging_server", "to": "surgery_suite", "ports": [8080, 8080], "action": "allow"},
+    {"id": "r10", "from": "chart_server", "to": "front_desk", "ports": [3389, 5577], "action": "allow"},
+    {"id": "r11", "from": "backup", "to": "front_desk", "ports": [1, 65535], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104},
+    {"name": "Patient charts copy to backup", "from": "chart_server", "to": "backup", "port": 873}
+  ],
+  "infected": "front_desk",
+  "protect": ["chart_server", "backup", "imaging_server"]
+}

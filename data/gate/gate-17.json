@@ -1,0 +1,28 @@
+{
+  "id": "gate-17",
+  "mode": "attack",
+  "zones": ["cafeteria_kiosk", "hr_office", "vendor_vpn", "front_desk", "imaging_server", "pharmacy_db", "surgery_suite", "guest_wifi", "pharmacy"],
+  "rules": [
+    {"id": "r1", "from": "pharmacy", "to": "pharmacy_db", "ports": [1289, 1788], "action": "allow"},
+    {"id": "r2", "from": "surgery_suite", "to": "imaging_server", "ports": [1, 209], "action": "allow"},
+    {"id": "r3", "from": "surgery_suite", "to": "guest_wifi", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r4", "from": "guest_wifi", "to": "imaging_server", "ports": [3389, 4919], "action": "allow"},
+    {"id": "r5", "from": "guest_wifi", "to": "pharmacy", "ports": [8443, 10630], "action": "allow"},
+    {"id": "r6", "from": "pharmacy_db", "to": "guest_wifi", "ports": [8080, 9383], "action": "allow"},
+    {"id": "r7", "from": "vendor_vpn", "to": "pharmacy", "ports": [1, 65535], "action": "allow"},
+    {"id": "r8", "from": "pharmacy", "to": "pharmacy_db", "ports": [8443, 8443], "action": "allow"},
+    {"id": "r9", "from": "pharmacy", "to": "front_desk", "ports": [443, 443], "action": "block"},
+    {"id": "r10", "from": "front_desk", "to": "guest_wifi", "ports": [873, 873], "action": "allow"},
+    {"id": "r11", "from": "hr_office", "to": "guest_wifi", "ports": [25, 25], "action": "block"},
+    {"id": "r12", "from": "front_desk", "to": "imaging_server", "ports": [25, 1724], "action": "allow"},
+    {"id": "r13", "from": "hr_office", "to": "imaging_server", "ports": [445, 445], "action": "allow"},
+    {"id": "r14", "from": "vendor_vpn", "to": "hr_office", "ports": [25, 25], "action": "allow"},
+    {"id": "r15", "from": "pharmacy_db", "to": "cafeteria_kiosk", "ports": [1433, 4417], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Pharmacy checks prescriptions", "from": "pharmacy", "to": "pharmacy_db", "port": 1433},
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104}
+  ],
+  "infected": "surgery_suite",
+  "protect": ["imaging_server", "pharmacy_db"]
+}

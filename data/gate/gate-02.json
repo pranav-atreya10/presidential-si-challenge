@@ -1,0 +1,29 @@
+{
+  "id": "gate-02",
+  "mode": "attack",
+  "zones": ["it_admin", "backup", "lab", "chart_server", "pharmacy", "pharmacy_db", "billing", "email_server", "nurse_station"],
+  "rules": [
+    {"id": "r1", "from": "chart_server", "to": "backup", "ports": [873, 873], "action": "allow"},
+    {"id": "r2", "from": "lab", "to": "chart_server", "ports": [443, 443], "action": "allow"},
+    {"id": "r3", "from": "nurse_station", "to": "chart_server", "ports": [443, 443], "action": "allow"},
+    {"id": "r4", "from": "pharmacy", "to": "pharmacy_db", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r5", "from": "billing", "to": "pharmacy", "ports": [53, 1566], "action": "allow"},
+    {"id": "r6", "from": "pharmacy", "to": "nurse_station", "ports": [53, 53], "action": "block"},
+    {"id": "r7", "from": "pharmacy", "to": "it_admin", "ports": [1, 65535], "action": "allow"},
+    {"id": "r8", "from": "it_admin", "to": "chart_server", "ports": [22, 22], "action": "allow"},
+    {"id": "r9", "from": "lab", "to": "nurse_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r10", "from": "pharmacy_db", "to": "it_admin", "ports": [445, 2471], "action": "allow"},
+    {"id": "r11", "from": "lab", "to": "pharmacy_db", "ports": [1433, 2010], "action": "allow"},
+    {"id": "r12", "from": "backup", "to": "it_admin", "ports": [8080, 10929], "action": "allow"},
+    {"id": "r13", "from": "chart_server", "to": "email_server", "ports": [3389, 5132], "action": "allow"},
+    {"id": "r14", "from": "pharmacy", "to": "it_admin", "ports": [53, 53], "action": "block"}
+  ],
+  "must_work": [
+    {"name": "Patient charts copy to backup", "from": "chart_server", "to": "backup", "port": 873},
+    {"name": "Lab sends results to patient charts", "from": "lab", "to": "chart_server", "port": 443},
+    {"name": "Nurses open patient charts", "from": "nurse_station", "to": "chart_server", "port": 443},
+    {"name": "Pharmacy checks prescriptions", "from": "pharmacy", "to": "pharmacy_db", "port": 1433}
+  ],
+  "infected": "billing",
+  "protect": ["backup", "chart_server", "pharmacy_db"]
+}

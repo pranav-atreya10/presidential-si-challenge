@@ -1,0 +1,25 @@
+{
+  "id": "practice-14",
+  "mode": "attack",
+  "zones": ["email_server", "lab", "er_desk", "pharmacy_db", "nurse_station", "chart_server", "backup"],
+  "rules": [
+    {"id": "r1", "from": "chart_server", "to": "backup", "ports": [873, 873], "action": "allow"},
+    {"id": "r2", "from": "er_desk", "to": "chart_server", "ports": [168, 469], "action": "allow"},
+    {"id": "r3", "from": "lab", "to": "chart_server", "ports": [153, 817], "action": "allow"},
+    {"id": "r4", "from": "nurse_station", "to": "pharmacy_db", "ports": [1, 65535], "action": "allow"},
+    {"id": "r5", "from": "email_server", "to": "backup", "ports": [5432, 5432], "action": "allow"},
+    {"id": "r6", "from": "nurse_station", "to": "er_desk", "ports": [443, 443], "action": "allow"},
+    {"id": "r7", "from": "er_desk", "to": "lab", "ports": [1433, 1960], "action": "allow"},
+    {"id": "r8", "from": "email_server", "to": "er_desk", "ports": [3389, 3389], "action": "allow"},
+    {"id": "r9", "from": "pharmacy_db", "to": "lab", "ports": [80, 80], "action": "allow"},
+    {"id": "r10", "from": "chart_server", "to": "nurse_station", "ports": [22, 22], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Patient charts copy to backup", "from": "chart_server", "to": "backup", "port": 873},
+    {"name": "ER staff open patient charts", "from": "er_desk", "to": "chart_server", "port": 443},
+    {"name": "Lab sends results to patient charts", "from": "lab", "to": "chart_server", "port": 443},
+    {"name": "Nurses check prescriptions", "from": "nurse_station", "to": "pharmacy_db", "port": 1433}
+  ],
+  "infected": "email_server",
+  "protect": ["pharmacy_db", "chart_server", "backup"]
+}

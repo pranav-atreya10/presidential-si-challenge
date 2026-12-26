@@ -1,0 +1,29 @@
+{
+  "id": "practice-08",
+  "mode": "checkup",
+  "zones": ["vendor_vpn", "icu_station", "pharmacy_db", "nurse_station", "surgery_suite", "guest_wifi", "badge_system", "icu_monitors", "imaging_server"],
+  "rules": [
+    {"id": "r1", "from": "icu_station", "to": "icu_monitors", "ports": [1, 65535], "action": "allow"},
+    {"id": "r2", "from": "surgery_suite", "to": "imaging_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r3", "from": "nurse_station", "to": "pharmacy_db", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r4", "from": "guest_wifi", "to": "imaging_server", "ports": [80, 999], "action": "allow"},
+    {"id": "r5", "from": "vendor_vpn", "to": "guest_wifi", "ports": [1, 65535], "action": "allow"},
+    {"id": "r6", "from": "icu_monitors", "to": "guest_wifi", "ports": [443, 449], "action": "allow"},
+    {"id": "r7", "from": "pharmacy_db", "to": "icu_station", "ports": [443, 443], "action": "allow"},
+    {"id": "r8", "from": "imaging_server", "to": "vendor_vpn", "ports": [1, 65535], "action": "allow"},
+    {"id": "r9", "from": "icu_monitors", "to": "surgery_suite", "ports": [1, 65535], "action": "allow"},
+    {"id": "r10", "from": "guest_wifi", "to": "vendor_vpn", "ports": [1, 65535], "action": "allow"},
+    {"id": "r11", "from": "nurse_station", "to": "pharmacy_db", "ports": [80, 80], "action": "allow"},
+    {"id": "r12", "from": "icu_monitors", "to": "pharmacy_db", "ports": [1, 65535], "action": "allow"},
+    {"id": "r13", "from": "pharmacy_db", "to": "vendor_vpn", "ports": [53, 53], "action": "block"},
+    {"id": "r14", "from": "badge_system", "to": "imaging_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r15", "from": "icu_monitors", "to": "badge_system", "ports": [5432, 5432], "action": "block"}
+  ],
+  "must_work": [
+    {"name": "ICU staff watch patient monitors", "from": "icu_station", "to": "icu_monitors", "port": 2575},
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104},
+    {"name": "Nurses check prescriptions", "from": "nurse_station", "to": "pharmacy_db", "port": 1433}
+  ],
+  "infected": "guest_wifi",
+  "protect": ["pharmacy_db", "icu_monitors", "imaging_server"]
+}

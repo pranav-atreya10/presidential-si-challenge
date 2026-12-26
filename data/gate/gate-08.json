@@ -1,0 +1,25 @@
+{
+  "id": "gate-08",
+  "mode": "attack",
+  "zones": ["nurse_station", "hr_office", "lab", "cafeteria_kiosk", "billing", "lab_results_db", "imaging_server", "med_pump", "radiology"],
+  "rules": [
+    {"id": "r1", "from": "cafeteria_kiosk", "to": "imaging_server", "ports": [445, 445], "action": "block"},
+    {"id": "r2", "from": "nurse_station", "to": "med_pump", "ports": [8368, 8480], "action": "allow"},
+    {"id": "r3", "from": "lab", "to": "lab_results_db", "ports": [5228, 5764], "action": "allow"},
+    {"id": "r4", "from": "radiology", "to": "imaging_server", "ports": [62, 392], "action": "allow"},
+    {"id": "r5", "from": "hr_office", "to": "billing", "ports": [8080, 9614], "action": "allow"},
+    {"id": "r6", "from": "billing", "to": "lab_results_db", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r7", "from": "radiology", "to": "hr_office", "ports": [80, 1197], "action": "allow"},
+    {"id": "r8", "from": "lab", "to": "lab_results_db", "ports": [445, 2498], "action": "allow"},
+    {"id": "r9", "from": "lab_results_db", "to": "imaging_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r10", "from": "hr_office", "to": "nurse_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r11", "from": "cafeteria_kiosk", "to": "hr_office", "ports": [443, 443], "action": "block"}
+  ],
+  "must_work": [
+    {"name": "Nurses control medicine pumps", "from": "nurse_station", "to": "med_pump", "port": 8443},
+    {"name": "Lab saves test results", "from": "lab", "to": "lab_results_db", "port": 5432},
+    {"name": "Radiology saves scans", "from": "radiology", "to": "imaging_server", "port": 104}
+  ],
+  "infected": "hr_office",
+  "protect": ["lab_results_db", "imaging_server", "med_pump"]
+}

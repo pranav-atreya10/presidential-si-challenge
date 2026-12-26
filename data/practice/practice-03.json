@@ -1,0 +1,28 @@
+{
+  "id": "practice-03",
+  "mode": "attack",
+  "zones": ["nurse_station", "lab_results_db", "email_server", "pharmacy", "lab", "chart_server", "backup", "med_pump", "pharmacy_db"],
+  "rules": [
+    {"id": "r1", "from": "nurse_station", "to": "med_pump", "ports": [8443, 8443], "action": "allow"},
+    {"id": "r2", "from": "pharmacy", "to": "pharmacy_db", "ports": [1334, 1710], "action": "allow"},
+    {"id": "r3", "from": "chart_server", "to": "backup", "ports": [873, 873], "action": "allow"},
+    {"id": "r4", "from": "lab", "to": "lab_results_db", "ports": [5432, 5432], "action": "allow"},
+    {"id": "r5", "from": "email_server", "to": "nurse_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r6", "from": "nurse_station", "to": "lab", "ports": [3389, 5619], "action": "allow"},
+    {"id": "r7", "from": "lab", "to": "lab_results_db", "ports": [2575, 3612], "action": "allow"},
+    {"id": "r8", "from": "lab_results_db", "to": "nurse_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r9", "from": "pharmacy_db", "to": "med_pump", "ports": [104, 104], "action": "allow"},
+    {"id": "r10", "from": "email_server", "to": "pharmacy", "ports": [104, 104], "action": "allow"},
+    {"id": "r11", "from": "backup", "to": "chart_server", "ports": [2575, 2772], "action": "allow"},
+    {"id": "r12", "from": "backup", "to": "pharmacy", "ports": [1, 65535], "action": "allow"},
+    {"id": "r13", "from": "pharmacy", "to": "chart_server", "ports": [1, 65535], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Nurses control medicine pumps", "from": "nurse_station", "to": "med_pump", "port": 8443},
+    {"name": "Pharmacy checks prescriptions", "from": "pharmacy", "to": "pharmacy_db", "port": 1433},
+    {"name": "Patient charts copy to backup", "from": "chart_server", "to": "backup", "port": 873},
+    {"name": "Lab saves test results", "from": "lab", "to": "lab_results_db", "port": 5432}
+  ],
+  "infected": "email_server",
+  "protect": ["lab_results_db", "chart_server", "backup", "med_pump", "pharmacy_db"]
+}

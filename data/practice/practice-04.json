@@ -1,0 +1,29 @@
+{
+  "id": "practice-04",
+  "mode": "attack",
+  "zones": ["front_desk", "imaging_server", "billing", "surgery_suite", "guest_wifi", "pharmacy", "badge_system", "pharmacy_db", "icu_monitors", "icu_station"],
+  "rules": [
+    {"id": "r1", "from": "icu_station", "to": "icu_monitors", "ports": [2422, 2878], "action": "allow"},
+    {"id": "r2", "from": "surgery_suite", "to": "imaging_server", "ports": [104, 104], "action": "allow"},
+    {"id": "r3", "from": "pharmacy", "to": "pharmacy_db", "ports": [1340, 1480], "action": "allow"},
+    {"id": "r4", "from": "billing", "to": "front_desk", "ports": [873, 873], "action": "allow"},
+    {"id": "r5", "from": "front_desk", "to": "icu_monitors", "ports": [1433, 2629], "action": "allow"},
+    {"id": "r6", "from": "badge_system", "to": "icu_station", "ports": [80, 80], "action": "allow"},
+    {"id": "r7", "from": "front_desk", "to": "billing", "ports": [8080, 10138], "action": "allow"},
+    {"id": "r8", "from": "imaging_server", "to": "icu_station", "ports": [1, 65535], "action": "allow"},
+    {"id": "r9", "from": "front_desk", "to": "surgery_suite", "ports": [1433, 1433], "action": "block"},
+    {"id": "r10", "from": "pharmacy", "to": "icu_monitors", "ports": [1, 65535], "action": "allow"},
+    {"id": "r11", "from": "icu_station", "to": "pharmacy_db", "ports": [80, 394], "action": "allow"},
+    {"id": "r12", "from": "icu_monitors", "to": "imaging_server", "ports": [8080, 8080], "action": "allow"},
+    {"id": "r13", "from": "imaging_server", "to": "surgery_suite", "ports": [1, 65535], "action": "allow"},
+    {"id": "r14", "from": "icu_station", "to": "pharmacy_db", "ports": [2575, 5096], "action": "allow"},
+    {"id": "r15", "from": "front_desk", "to": "pharmacy_db", "ports": [443, 3040], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "ICU staff watch patient monitors", "from": "icu_station", "to": "icu_monitors", "port": 2575},
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104},
+    {"name": "Pharmacy checks prescriptions", "from": "pharmacy", "to": "pharmacy_db", "port": 1433}
+  ],
+  "infected": "billing",
+  "protect": ["imaging_server", "pharmacy_db", "icu_monitors"]
+}

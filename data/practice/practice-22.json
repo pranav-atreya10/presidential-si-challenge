@@ -1,0 +1,24 @@
+{
+  "id": "practice-22",
+  "mode": "attack",
+  "zones": ["it_admin", "pharmacy_db", "email_server", "pharmacy", "imaging_server", "billing", "cafeteria_kiosk", "radiology"],
+  "rules": [
+    {"id": "r1", "from": "radiology", "to": "imaging_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r2", "from": "pharmacy", "to": "pharmacy_db", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r3", "from": "pharmacy", "to": "radiology", "ports": [1, 65535], "action": "allow"},
+    {"id": "r4", "from": "radiology", "to": "imaging_server", "ports": [443, 1835], "action": "allow"},
+    {"id": "r5", "from": "pharmacy", "to": "billing", "ports": [25, 1098], "action": "allow"},
+    {"id": "r6", "from": "pharmacy_db", "to": "billing", "ports": [1, 65535], "action": "allow"},
+    {"id": "r7", "from": "pharmacy", "to": "email_server", "ports": [53, 2552], "action": "allow"},
+    {"id": "r8", "from": "pharmacy", "to": "imaging_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r9", "from": "email_server", "to": "cafeteria_kiosk", "ports": [1, 65535], "action": "allow"},
+    {"id": "r10", "from": "it_admin", "to": "cafeteria_kiosk", "ports": [1, 65535], "action": "allow"},
+    {"id": "r11", "from": "pharmacy_db", "to": "radiology", "ports": [5432, 6644], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Radiology saves scans", "from": "radiology", "to": "imaging_server", "port": 104},
+    {"name": "Pharmacy checks prescriptions", "from": "pharmacy", "to": "pharmacy_db", "port": 1433}
+  ],
+  "infected": "pharmacy",
+  "protect": ["pharmacy_db", "imaging_server"]
+}

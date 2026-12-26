@@ -1,0 +1,23 @@
+{
+  "id": "gate-09",
+  "mode": "attack",
+  "zones": ["printer_room", "pharmacy_db", "nurse_station", "front_desk", "pharmacy", "guest_wifi"],
+  "rules": [
+    {"id": "r1", "from": "pharmacy", "to": "pharmacy_db", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r2", "from": "nurse_station", "to": "pharmacy_db", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r3", "from": "printer_room", "to": "pharmacy_db", "ports": [2575, 2575], "action": "allow"},
+    {"id": "r4", "from": "pharmacy", "to": "pharmacy_db", "ports": [443, 3136], "action": "allow"},
+    {"id": "r5", "from": "pharmacy_db", "to": "guest_wifi", "ports": [104, 104], "action": "block"},
+    {"id": "r6", "from": "printer_room", "to": "pharmacy_db", "ports": [1433, 1433], "action": "allow"},
+    {"id": "r7", "from": "pharmacy_db", "to": "front_desk", "ports": [80, 80], "action": "allow"},
+    {"id": "r8", "from": "guest_wifi", "to": "front_desk", "ports": [873, 3788], "action": "allow"},
+    {"id": "r9", "from": "pharmacy", "to": "guest_wifi", "ports": [53, 53], "action": "allow"},
+    {"id": "r10", "from": "nurse_station", "to": "pharmacy_db", "ports": [5432, 5432], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Pharmacy checks prescriptions", "from": "pharmacy", "to": "pharmacy_db", "port": 1433},
+    {"name": "Nurses check prescriptions", "from": "nurse_station", "to": "pharmacy_db", "port": 1433}
+  ],
+  "infected": "printer_room",
+  "protect": ["pharmacy_db"]
+}
