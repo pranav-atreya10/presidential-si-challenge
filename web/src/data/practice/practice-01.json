@@ -1,0 +1,24 @@
+{
+  "id": "practice-01",
+  "mode": "attack",
+  "zones": ["nurse_station", "surgery_suite", "badge_system", "radiology", "imaging_server", "med_pump"],
+  "rules": [
+    {"id": "r1", "from": "radiology", "to": "imaging_server", "ports": [104, 104], "action": "allow"},
+    {"id": "r2", "from": "nurse_station", "to": "surgery_suite", "ports": [8080, 8080], "action": "block"},
+    {"id": "r3", "from": "radiology", "to": "badge_system", "ports": [104, 104], "action": "block"},
+    {"id": "r4", "from": "surgery_suite", "to": "imaging_server", "ports": [1, 65535], "action": "allow"},
+    {"id": "r5", "from": "nurse_station", "to": "med_pump", "ports": [1, 65535], "action": "allow"},
+    {"id": "r6", "from": "badge_system", "to": "imaging_server", "ports": [445, 445], "action": "allow"},
+    {"id": "r7", "from": "nurse_station", "to": "badge_system", "ports": [80, 249], "action": "allow"},
+    {"id": "r8", "from": "imaging_server", "to": "nurse_station", "ports": [2575, 2575], "action": "allow"},
+    {"id": "r9", "from": "badge_system", "to": "radiology", "ports": [3389, 3389], "action": "allow"},
+    {"id": "r10", "from": "radiology", "to": "nurse_station", "ports": [53, 550], "action": "allow"}
+  ],
+  "must_work": [
+    {"name": "Radiology saves scans", "from": "radiology", "to": "imaging_server", "port": 104},
+    {"name": "Surgeons view scans", "from": "surgery_suite", "to": "imaging_server", "port": 104},
+    {"name": "Nurses control medicine pumps", "from": "nurse_station", "to": "med_pump", "port": 8443}
+  ],
+  "infected": "badge_system",
+  "protect": ["imaging_server", "med_pump"]
+}
