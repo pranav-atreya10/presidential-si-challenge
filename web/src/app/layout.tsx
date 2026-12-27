@@ -38,13 +38,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             label on /dashboard, the results label on /results, and a plain
             "simulation only" label on /. The replay label says TEST DATA
             unless lib/currentRun.ts picks a real run. The results label
-            says the numbers are real (lib/currentResults.ts) and that the
-            final exam has not been run yet. */}
+            says the numbers are real (lib/currentResults.ts) and whether the
+            final exam results are shown yet. */}
         <div className="sticky top-0 z-50 bg-bg/90 backdrop-blur-sm">
           <SiteHeader />
           <PageLabel
             replay={{ isReal: currentRunIsReal, hospital: currentRun.hospital, model: currentRun.model }}
-            results={{ model: currentResults.model }}
+            results={{ model: currentResults.model, finalShown: currentResults.final !== null }}
           />
         </div>
         {children}

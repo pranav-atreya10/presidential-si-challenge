@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# made by next.config.ts from runs/final-results.json (null until the final run)
+/src/generated/
