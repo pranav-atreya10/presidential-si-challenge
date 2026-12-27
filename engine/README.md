@@ -77,7 +77,8 @@ after preparing and freezing the lesson and guidance files.
 ```sh
 engine/.venv/bin/python -m engine.evaluate data/final --suite final \
   --model qwen3:4b --lessons runs/lessons.json --guidance runs/guidance.json \
-  --max-tries 5 --output runs/final-results.json
+  --max-tries 5 --checkpoint ../autopatch-final-progress.json \
+  --output runs/final-results.json
 ```
 
 The report counts verified safe fixes and first-try successes, averages the
@@ -85,3 +86,8 @@ number of tries, sums elapsed seconds, and counts care services broken across
 all checked proposals. A passing proposal that needs human approval still
 counts as a safe fix in the simulation. Follow the team's rules for handling
 the held-out cases and their results.
+
+Keep the checkpoint outside the repository. If a local run is interrupted,
+use the same command, engine, data, and installed model to resume at the
+first unfinished case. Only the completed output is intended for the results
+page.
