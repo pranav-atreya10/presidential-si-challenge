@@ -42,9 +42,9 @@ export default function Hero() {
           className="rise-in mt-8 max-w-[50ch] text-[16px] leading-[1.6] text-muted text-pretty sm:text-[17px]"
           style={delay(120)}
         >
-          When a hacker gets into a hospital network, AutoPatch works out which connections to cut, proves
-          with math that nurses can still reach patient charts and medicine pumps, and learns from every fix
-          that failed.
+          In a simulated hospital, AutoPatch checks which routes can be cut while keeping the listed care
+          connections open. It keeps a written lesson only when that lesson improves the score on a
+          separate set of simulations.
         </p>
         <div className="rise-in mt-10 flex flex-wrap items-center gap-x-8 gap-y-5" style={delay(180)}>
           <div>

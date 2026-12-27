@@ -59,7 +59,7 @@ const STATS = [
         <CountUp to={34} />–<CountUp to={38} />%
       </>
     ),
-    text: "rise in deaths among patients already in the hospital when a ransomware attack starts.",
+    text: "relative increase in in-hospital mortality among patients already admitted when ransomware began.",
     source: "Neprash, McGlave & Nikpay, 2026",
     href: "https://www.aeaweb.org/doi/10.1257/pol.20240594",
   },
@@ -76,7 +76,7 @@ const STATS = [
         <CountUp to={65} />
       </>
     ),
-    text: "times cyberattacks have disrupted patient care at U.S. hospitals since January 2022.",
+    text: "publicly reported cyberattacks that disrupted care at U.S. hospitals from January 2022 through September 2026.",
     source: "HealthExec",
     href: "https://healthexec.com/topics/health-it/cybersecurity/cyberattacks-hospitals-have-disrupted-patient-care-65-times-2022-report-reveals",
   },
