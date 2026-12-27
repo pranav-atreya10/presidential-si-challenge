@@ -97,7 +97,7 @@ export function parseRun(data: unknown, hospital: Hospital): Run {
     if (!isObj(t)) throw new RunFileError(w, "must be an object");
     if (t.n !== i + 1) throw new RunFileError(`${w}.n`, `must be ${i + 1} (tries are numbered from 1)`);
     if (!Array.isArray(t.new_rules)) throw new RunFileError(`${w}.new_rules`, "must be a list");
-    t.new_rules.forEach((r: unknown, j: number) => checkRule(r, `${w}.new_rules[${j}]`, zones));
+    const newRules = t.new_rules.map((r: unknown, j: number) => checkRule(r, `${w}.new_rules[${j}]`, zones));
     if (typeof t.why !== "string") throw new RunFileError(`${w}.why`, "must be text");
     if (typeof t.trapped !== "boolean") throw new RunFileError(`${w}.trapped`, "must be true or false");
     if (typeof t.care_ok !== "boolean") throw new RunFileError(`${w}.care_ok`, "must be true or false");
@@ -105,13 +105,22 @@ export function parseRun(data: unknown, hospital: Hospital): Run {
       throw new RunFileError(`${w}.seconds`, "must be a number, 0 or more");
 
     if (!Array.isArray(t.hacker_paths)) throw new RunFileError(`${w}.hacker_paths`, "must be a list");
+    const rules = [...newRules, ...hospital.rules];
+    const targets = new Set<string>();
     t.hacker_paths.forEach((p: unknown, j: number) => {
       const pw = `${w}.hacker_paths[${j}]`;
-      if (!isStrArr(p) || p.length < 2) throw new RunFileError(pw, "must list at least two zones");
+      if (!isStrArr(p) || p.length === 0) throw new RunFileError(pw, "must list at least one zone");
       if (p[0] !== hospital.infected)
         throw new RunFileError(pw, `must start at the hacked zone "${hospital.infected}"`);
       const bad = p.find((z) => !zones.has(z));
-      if (bad) throw new RunFileError(pw, `has "${bad}", which is not a zone in the hospital file`);
+      if (bad !== undefined)
+        throw new RunFileError(pw, `has "${bad}", which is not a zone in the hospital file`);
+      const end = p[p.length - 1];
+      if (!hospital.protect.includes(end))
+        throw new RunFileError(pw, "must end at a protected zone");
+      if (p.some((zone, index) => index > 0 && !allowsLink(rules, p[index - 1], zone)))
+        throw new RunFileError(pw, "contains a link blocked by the proposed rules");
+      targets.add(end);
     });
 
     if (!isStrArr(t.broken_care)) throw new RunFileError(`${w}.broken_care`, "must be a list of names");
@@ -124,11 +133,26 @@ export function parseRun(data: unknown, hospital: Hospital): Run {
       throw new RunFileError(w, "says trapped = " + t.trapped + " but lists " + t.hacker_paths.length + " hacker paths");
     if (t.care_ok !== (t.broken_care.length === 0))
       throw new RunFileError(w, "says care_ok = " + t.care_ok + " but lists " + t.broken_care.length + " broken services");
+
+    const actual = startState(hospital, newRules);
+    const actualTargets = new Set(actual.hacker_paths.map((path) => path[path.length - 1]));
+    if (targets.size !== actualTargets.size || [...targets].some((zone) => !actualTargets.has(zone)))
+      throw new RunFileError(`${w}.hacker_paths`, "do not match the reachable protected zones");
+    const reportedCare = [...t.broken_care].sort();
+    const actualCare = [...actual.broken_care].sort();
+    if (reportedCare.length !== actualCare.length || reportedCare.some((name, index) => name !== actualCare[index]))
+      throw new RunFileError(`${w}.broken_care`, "does not match the proposed rules");
   });
 
   const last = data.tries[data.tries.length - 1] as Try;
-  if (data.result === "passed" && !(last.trapped && last.care_ok))
-    throw new RunFileError("result", 'is "passed" but the last try did not pass the check');
+  const passed = last.trapped && last.care_ok;
+  if ((data.result === "passed") !== passed)
+    throw new RunFileError("result", "does not match the last try");
+  const careZones = new Set(hospital.must_work.flatMap((item) => [item.from, item.to]));
+  const touchesCare = last.new_rules.some((rule) => careZones.has(rule.from) || careZones.has(rule.to));
+  const approval = passed && !touchesCare ? "auto" : "needs_person";
+  if (data.approval !== approval)
+    throw new RunFileError("approval", `must be "${approval}" for the last try`);
 
   return data as Run;
 }
@@ -157,6 +181,10 @@ function edgePorts(rules: Rule[], from: string, to: string, lo = 1, hi = 65535):
     for (const p of [r.ports[0], r.ports[1] + 1]) if (p >= lo && p <= hi) out.add(p);
   }
   return [...out];
+}
+
+function allowsLink(rules: Rule[], source: string, target: string): boolean {
+  return edgePorts(rules, source, target).some((port) => firstMatch(rules, source, target, port)?.action === "allow");
 }
 
 /**
@@ -188,15 +216,13 @@ export function cutRuleIds(hospital: Hospital, newRules: Rule[]): string[] {
  */
 export function startState(hospital: Hospital, newRules: Rule[] = []) {
   const rules = [...newRules, ...hospital.rules];
-  const open = (a: string, b: string) =>
-    edgePorts(rules, a, b).some((p) => firstMatch(rules, a, b, p)?.action === "allow");
 
   const prev = new Map<string, string | null>([[hospital.infected, null]]);
   const queue = [hospital.infected];
   while (queue.length) {
     const cur = queue.shift()!;
     for (const z of hospital.zones) {
-      if (!prev.has(z) && z !== cur && open(cur, z)) {
+      if (!prev.has(z) && allowsLink(rules, cur, z)) {
         prev.set(z, cur);
         queue.push(z);
       }
@@ -204,7 +230,7 @@ export function startState(hospital: Hospital, newRules: Rule[] = []) {
   }
   const hacker_paths: string[][] = [];
   for (const target of hospital.protect) {
-    if (!prev.has(target) || target === hospital.infected) continue;
+    if (!prev.has(target)) continue;
     const path: string[] = [];
     for (let z: string | null = target; z !== null; z = prev.get(z) ?? null) path.unshift(z);
     hacker_paths.push(path);
