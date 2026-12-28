@@ -1,5 +1,11 @@
 # AutoPatch simulation engine
 
+AutoPatch checks containment and required service availability for simulated
+networks. The hospital scenarios are the evaluated case study. A scenario
+supplies its own zones, ordered rules, protected zones, and required services.
+The existing `Hospital` and `must_work` names are retained for compatibility
+with the browser and saved replays. The engine does not connect to live networks.
+
 Run these commands from the repository root.
 
 ```sh

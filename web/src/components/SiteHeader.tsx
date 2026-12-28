@@ -32,7 +32,7 @@ export default function SiteHeader() {
         >
           <span className="text-[17px] font-medium tracking-[-0.01em] text-fg">AutoPatch</span>
           <span className="hidden truncate font-mono text-[11px] text-muted xl:inline">
-            [ Hospital Network Defense ]
+            [ Network Containment ]
           </span>
         </Link>
 

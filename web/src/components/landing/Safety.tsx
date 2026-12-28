@@ -5,8 +5,8 @@ import SectionHead, { sectionClass } from "./SectionHead";
 const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
 
 const ITEMS = [
-  { title: "Simulation only", text: "AutoPatch never connects to a real network or a real hospital." },
-  { title: "Made-up hospitals", text: "Every hospital it is tested on is a made-up network that we wrote." },
+  { title: "Simulation only", text: "AutoPatch evaluates fictional scenarios without connecting to operational networks." },
+  { title: "Synthetic test data", text: "The evaluated hospital cases use synthetic networks with listed service requirements." },
   { title: "No real patient data", text: "No patient records of any kind are used anywhere." },
   { title: "No real attack tools", text: "The “hacker” is only a moving dot in the simulation." },
   { title: "A person approves risky fixes", text: "Any fix that touches patient care waits for a person, and fixes can be undone." },
@@ -22,7 +22,7 @@ export default function Safety() {
         label="SAFETY AND LIMITS"
         title={
           <>
-            A safe place to test. <span className="text-muted">Not a real hospital.</span>
+            A safe place to test. <span className="text-muted">Built for simulation.</span>
           </>
         }
       />
@@ -38,7 +38,7 @@ export default function Safety() {
       <div data-reveal style={delay(200)} className="self-start border-l border-accent pl-5 lg:col-span-4">
         <p className="font-mono text-[11px] text-muted">THE BIG LIMIT</p>
         <p className="mt-3 text-[20px] leading-[1.35] font-light tracking-[-0.01em] text-fg text-pretty">
-          The math checks our model of the network, not a real hospital.
+          The check covers the supplied network map, rule order, and required connections.
         </p>
         <p className="mt-3 text-[14px] leading-[1.6] text-muted text-pretty">
           So we say &ldquo;every accepted fix passed the check on our model.&rdquo; If the model leaves something out,

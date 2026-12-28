@@ -99,8 +99,8 @@ export default function WhatExists() {
         <CornerMarks />
         <p className="font-mono text-[11px] text-muted">OUR CLAIM</p>
         <p className="mt-4 text-[22px] leading-[1.35] font-light tracking-[-0.015em] text-balance sm:text-[28px]">
-          AutoPatch combines these ideas in a simulated hospital. It checks containment and listed care
-          connections together, and keeps written lessons only when they improve the gate score.
+          AutoPatch combines these ideas in a network simulation. It checks containment and required
+          connections together. The team evaluated that approach in synthetic hospital scenarios.
         </p>
       </blockquote>
     </section>
