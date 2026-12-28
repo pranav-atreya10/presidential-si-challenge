@@ -1,23 +1,27 @@
 // W8: results page. The learning chart (gate set) and the five-version
 // comparison (spec section 7). Every number comes from the REAL engine files
 // loaded in lib/currentResults.ts, and so does every sentence in "What this
-// means". The final exam has not been run yet: versions 3 to 5 show no numbers.
+// means". Until runs/final-results.json exists, versions 3 to 5 show no numbers.
+// Once it exists, a final-exam section shows all 5 versions on the 30
+// final-exam hospitals, with no code change (see lib/currentResults.ts).
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import CornerMarks from "@/components/CornerMarks";
 import LearningChart from "@/components/LearningChart";
 import { currentResults, RESULTS_FILES } from "@/lib/currentResults";
-import { learningSummary, roundName, whatThisMeans } from "@/lib/results";
+import { learningSummary, roundName, whatThisMeans, type FinalExam } from "@/lib/results";
 
 export const metadata: Metadata = {
   title: "Results · AutoPatch",
-  description:
-    "Real AutoPatch results so far: lessons and instruction rewrites on the gate hospitals, and two simple versions on the practice hospitals. The final exam has not been run yet.",
+  description: currentResults.final
+    ? "Real AutoPatch results: all five versions on the 30 final-exam hospitals, lessons and instruction rewrites on the gate hospitals, and two simple versions on the practice hospitals."
+    : "Real AutoPatch results so far: lessons and instruction rewrites on the gate hospitals, and two simple versions on the practice hospitals. The final exam has not been run yet.",
 };
 
 const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
 const pad = (n: number) => String(n).padStart(2, "0");
 const NOT_RUN = "Not run yet: final exam on Sunday";
+const NOT_ON_PRACTICE = "Not run on the practice set: see the final exam above";
 
 const sectionHead = "flex items-baseline justify-between gap-3 border-b border-line pb-3 font-mono text-[11px] text-muted";
 const tagCls = "text-right text-[10px] text-subtle";
@@ -35,6 +39,10 @@ export default function ResultsPage() {
   const p = r.practice;
   const notes = whatThisMeans(r);
   const tried = g.rounds.slice(1);
+  const f = r.final;
+  // Section numbers: the final-exam section comes second once it exists.
+  const num = f ? { versions: "03", means: "04" } : { versions: "02", means: "03" };
+  const notRun = f ? NOT_ON_PRACTICE : NOT_RUN;
 
   return (
     <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-28 sm:px-8">
@@ -44,7 +52,8 @@ export default function ResultsPage() {
           <p className="rise-in font-mono text-[11px] text-muted" style={delay(0)}>
             RESULTS <span className="text-subtle">·</span> {p.hospitals} PRACTICE HOSPITALS{" "}
             <span className="text-subtle">·</span> {g.hospitals} GATE HOSPITALS{" "}
-            <span className="text-subtle">·</span> FINAL EXAM NOT RUN YET
+            <span className="text-subtle">·</span>{" "}
+            {f ? `${f.hospitals} FINAL-EXAM HOSPITALS` : "FINAL EXAM NOT RUN YET"}
           </p>
           <h1
             className="rise-in mt-6 text-[36px] leading-[1.05] font-light tracking-[-0.03em] text-balance sm:text-[56px]"
@@ -52,7 +61,7 @@ export default function ResultsPage() {
           >
             Does learning help?
             <br />
-            <span className="text-muted">The real numbers so far, good or bad.</span>
+            <span className="text-muted">{f ? "The real numbers, good or bad." : "The real numbers so far, good or bad."}</span>
           </h1>
           <p
             className="rise-in mt-6 max-w-[58ch] text-[16px] leading-[1.6] text-muted text-pretty"
@@ -61,6 +70,13 @@ export default function ResultsPage() {
             These are real results from our engine, on made-up hospital networks. The AI ({r.model}) was
             scored on the {g.hospitals} gate hospitals while it learned. The two simple versions, with no AI,
             were run on the {p.hospitals} practice hospitals.
+            {f && (
+              <>
+                {" "}
+                Then all five versions were run once on the {f.hospitals} final-exam hospitals, which were never used
+                for practice, lessons or the gate.
+              </>
+            )}
           </p>
         </div>
         <div
@@ -68,11 +84,24 @@ export default function ResultsPage() {
           style={delay(180)}
         >
           <CornerMarks />
-          <p className="font-mono text-[11px] tracking-[0.08em] text-fg">FINAL EXAM · NOT RUN YET</p>
-          <p className="mt-2 text-[13px] leading-5 text-muted text-pretty">
-            The 30 final-exam hospitals are used once, on Sunday, for all five versions. Until then there are no
-            final-exam numbers, so this page shows none for AI versions 3, 4 and 5.
-          </p>
+          {f ? (
+            <>
+              <p className="font-mono text-[11px] tracking-[0.08em] text-fg">FINAL EXAM · RESULTS SHOWN</p>
+              <p className="mt-2 text-[13px] leading-5 text-muted text-pretty">
+                The {f.hospitals} final-exam hospitals were used once, for all five versions. None of them was used
+                for practice, lessons or the gate. Their numbers are in section 02, apart from the practice and gate
+                numbers.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-mono text-[11px] tracking-[0.08em] text-fg">FINAL EXAM · NOT RUN YET</p>
+              <p className="mt-2 text-[13px] leading-5 text-muted text-pretty">
+                The 30 final-exam hospitals are used once, on Sunday, for all five versions. Until then there are no
+                final-exam numbers, so this page shows none for AI versions 3, 4 and 5.
+              </p>
+            </>
+          )}
         </div>
       </section>
 
@@ -157,11 +186,14 @@ export default function ResultsPage() {
         </div>
       </section>
 
-      {/* 2. Five versions: real practice numbers for 1 and 2, nothing yet for 3 to 5 */}
+      {/* 2. Final exam: all five versions, once runs/final-results.json exists */}
+      {f && <FinalSection f={f} />}
+
+      {/* 2 (3 with the final exam). Five versions: real practice numbers for 1 and 2, none on practice for 3 to 5 */}
       <section aria-labelledby="versions-h" className="rise-in mt-16" style={delay(260)}>
         <h2 id="versions-h" className={sectionHead}>
           <span>
-            02 <span className="text-subtle">·</span> FIVE VERSIONS
+            {num.versions} <span className="text-subtle">·</span> FIVE VERSIONS
           </span>
           <span className={tagCls}>PRACTICE SET · {p.hospitals} HOSPITALS · NOT THE FINAL EXAM</span>
         </h2>
@@ -205,7 +237,7 @@ export default function ResultsPage() {
                     </span>
                   </>
                 ) : (
-                  <span className="col-span-2 font-mono text-[11px] tracking-[0.04em] text-subtle">{NOT_RUN}</span>
+                  <span className="col-span-2 font-mono text-[11px] tracking-[0.04em] text-subtle">{notRun}</span>
                 )}
               </li>
             ))}
@@ -220,7 +252,8 @@ export default function ResultsPage() {
 
           <table className="mt-3 hidden w-full font-mono text-[12px] tabular-nums md:table">
             <caption className="sr-only">
-              Five versions on the {p.hospitals} practice hospitals, all measures. Versions 3 to 5 are not run yet.
+              Five versions on the {p.hospitals} practice hospitals, all measures. Versions 3 to 5 are{" "}
+              {f ? "not run on the practice set" : "not run yet"}.
             </caption>
             <thead className="text-[10px] tracking-[0.06em] text-subtle">
               <tr className="border-b border-line-strong text-left align-bottom">
@@ -256,7 +289,7 @@ export default function ResultsPage() {
                     </>
                   ) : (
                     <td colSpan={5} className="py-2.5 text-right text-subtle">
-                      {NOT_RUN}
+                      {notRun}
                     </td>
                   )}
                 </tr>
@@ -290,7 +323,7 @@ export default function ResultsPage() {
                     </dd>
                   </dl>
                 ) : (
-                  <p className="mt-2 font-mono text-[11px] text-subtle">{NOT_RUN}</p>
+                  <p className="mt-2 font-mono text-[11px] text-subtle">{notRun}</p>
                 )}
               </li>
             ))}
@@ -327,9 +360,9 @@ export default function ResultsPage() {
         <div className="lg:col-span-8">
           <h2 id="means-h" className={sectionHead}>
             <span>
-              03 <span className="text-subtle">·</span> WHAT THIS MEANS
+              {num.means} <span className="text-subtle">·</span> WHAT THIS MEANS
             </span>
-            <span className={tagCls}>SO FAR</span>
+            <span className={tagCls}>{f ? "ALL THREE SETS" : "SO FAR"}</span>
           </h2>
           <ol className="mt-4">
             {notes.map((n, i) => (
@@ -361,5 +394,147 @@ export default function ResultsPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+/** Section 02 once the final exam has run: all five versions, real numbers. */
+function FinalSection({ f }: { f: FinalExam }) {
+  const tries = f.maxTries === 1 ? "1 TRY" : `UP TO ${f.maxTries} TRIES`;
+  return (
+    <section aria-labelledby="final-h" className="rise-in mt-16" style={delay(230)}>
+      <h2 id="final-h" className={sectionHead}>
+        <span>
+          02 <span className="text-subtle">·</span> FINAL EXAM · FIVE VERSIONS
+        </span>
+        <span className={tagCls}>FINAL EXAM · {f.hospitals} NEVER-SEEN HOSPITALS · RUN ONCE</span>
+      </h2>
+      <p className="mt-4 max-w-[72ch] text-[14px] leading-[1.6] text-muted text-pretty">
+        All five versions on the {f.hospitals} final-exam hospitals. None of them was used for practice, lessons or
+        the gate, and each version was run on them once. The AI ({f.model}) got{" "}
+        {f.maxTries === 1 ? "one try" : `up to ${f.maxTries} tries`} per hospital. These numbers are separate from the
+        practice and gate numbers on this page.
+      </p>
+
+      <div className="mt-6">
+        <p className="font-mono text-[11px] tracking-[0.06em] text-muted">
+          SAFE FIXES FOUND <span className="text-subtle">· OF ALL {f.hospitals} FINAL-EXAM HOSPITALS</span>
+        </p>
+        <ol className="mt-4">
+          {f.versions.map((v) => (
+            <li
+              key={v.id}
+              className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 border-b border-line py-3 md:grid-cols-[minmax(0,22rem)_1fr_4.5rem]"
+            >
+              <div className="col-span-2 flex min-w-0 items-baseline gap-3 md:col-span-1">
+                <span className="font-mono text-[11px] text-subtle tabular-nums">{pad(v.id)}</span>
+                <span className="min-w-0">
+                  <span className="block text-[14px] leading-5 text-fg">{v.name}</span>
+                  <span className="block text-[12px] leading-5 text-subtle">{v.question}</span>
+                </span>
+              </div>
+              <div className="h-3 min-w-0" aria-hidden>
+                <div
+                  className="h-full rounded-r-[4px] bg-muted/60"
+                  style={{ width: `${(v.metrics.safe_fixes / f.hospitals) * 100}%` }}
+                />
+              </div>
+              <span className="text-right font-mono text-[12px] text-fg tabular-nums">
+                {v.metrics.safe_fixes}
+                <span className="text-subtle">/{f.hospitals}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-3 max-w-[72ch] text-[12px] leading-5 text-subtle text-pretty">
+          Counted out of all {f.hospitals}. Some hospitals can have no safe fix at all. Which ones is kept in a private
+          answer file, so this page does not say how many, and the best possible score may be below {f.hospitals}.
+        </p>
+      </div>
+
+      <div className="mt-10">
+        <p className="font-mono text-[11px] tracking-[0.06em] text-muted">
+          ALL MEASURES <span className="text-subtle">· FINAL EXAM · {tries} PER HOSPITAL FOR THE AI</span>
+        </p>
+
+        <table className="mt-3 hidden w-full font-mono text-[12px] tabular-nums md:table">
+          <caption className="sr-only">Five versions on the {f.hospitals} final-exam hospitals, all measures.</caption>
+          <thead className="text-[10px] tracking-[0.06em] text-subtle">
+            <tr className="border-b border-line-strong text-left align-bottom">
+              <th scope="col" className="py-2 pr-4 font-normal">VERSION</th>
+              <th scope="col" className="py-2 pr-4 text-right font-normal">SAFE FIXES</th>
+              <th scope="col" className="py-2 pr-4 text-right font-normal">FIRST TRY</th>
+              <th scope="col" className="py-2 pr-4 text-right font-normal">AVG TRIES</th>
+              <th scope="col" className="py-2 pr-4 text-right font-normal">TOTAL SECONDS</th>
+              <th scope="col" className="py-2 text-right font-normal">CARE BROKEN</th>
+            </tr>
+          </thead>
+          <tbody>
+            {f.versions.map((v) => (
+              <tr key={v.id} className="border-b border-line">
+                <th scope="row" className="py-2.5 pr-4 text-left font-normal">
+                  <span className="text-subtle">{pad(v.id)}</span>{" "}
+                  <span className="font-sans text-[14px] text-fg">{v.name}</span>
+                </th>
+                <td className="py-2.5 pr-4 text-right text-fg">
+                  {v.metrics.safe_fixes}
+                  <span className="text-subtle">/{f.hospitals}</span>
+                </td>
+                <td className="py-2.5 pr-4 text-right text-fg">{v.metrics.first_try}</td>
+                <td className="py-2.5 pr-4 text-right text-fg">{v.metrics.average_tries}</td>
+                <td className="py-2.5 pr-4 text-right text-fg">{v.metrics.seconds}</td>
+                <td className={`py-2.5 text-right ${v.metrics.care_services_broken > 0 ? "text-danger" : "text-fg"}`}>
+                  {v.metrics.care_services_broken}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <ul className="mt-3 grid gap-3 md:hidden">
+          {f.versions.map((v) => (
+            <li key={v.id} className="border border-line p-4">
+              <p className="flex items-baseline gap-3">
+                <span className="font-mono text-[11px] text-subtle">{pad(v.id)}</span>
+                <span className="text-[14px] text-fg">{v.name}</span>
+              </p>
+              <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 font-mono text-[11px] tabular-nums">
+                <dt className="text-muted">Safe fixes</dt>
+                <dd className="text-right text-fg">
+                  {v.metrics.safe_fixes}
+                  <span className="text-subtle">/{f.hospitals}</span>
+                </dd>
+                <dt className="text-muted">Fixed on first try</dt>
+                <dd className="text-right text-fg">{v.metrics.first_try}</dd>
+                <dt className="text-muted">Average tries</dt>
+                <dd className="text-right text-fg">{v.metrics.average_tries}</dd>
+                <dt className="text-muted">Total seconds</dt>
+                <dd className="text-right text-fg">{v.metrics.seconds}</dd>
+                <dt className="text-muted">Care services broken</dt>
+                <dd className={`text-right ${v.metrics.care_services_broken > 0 ? "text-danger" : "text-fg"}`}>
+                  {v.metrics.care_services_broken}
+                </dd>
+              </dl>
+            </li>
+          ))}
+        </ul>
+
+        <dl className="mt-5 grid max-w-[76ch] gap-x-6 gap-y-1.5 text-[12px] leading-5 text-subtle sm:grid-cols-[auto_1fr]">
+          <dt className="font-mono text-[10px] tracking-[0.06em] text-muted">SAFE FIXES</dt>
+          <dd>
+            Hospitals where its fix passed the check on our model: the hacker is trapped and every patient-care
+            service still works. A hospital with no safe fix can never count, for any version.
+          </dd>
+          <dt className="font-mono text-[10px] tracking-[0.06em] text-muted">FIRST TRY</dt>
+          <dd>Safe fixes found on try 1. Versions 1 and 2 have no AI and make one fix, with no retries.</dd>
+          <dt className="font-mono text-[10px] tracking-[0.06em] text-muted">TOTAL SECONDS</dt>
+          <dd>Time for all {f.hospitals} hospitals together, not an average.</dd>
+          <dt className="font-mono text-[10px] tracking-[0.06em] text-muted">CARE BROKEN</dt>
+          <dd>
+            Patient-care services its fixes would break, added up over every try. This counts fixes the check
+            rejected too, which would never be used.
+          </dd>
+        </dl>
+      </div>
+    </section>
   );
 }

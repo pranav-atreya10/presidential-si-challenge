@@ -1,12 +1,16 @@
 // Strict loaders for the REAL results files that Atharv's engine saves in /runs,
 // and one "page model" that the /results page shows.
 //
-// The three files (made by the engine, read here, never changed here):
+// The files (made by the engine, read here, never changed here):
 //   runs/practice-baselines.json  engine/evaluate.py. Versions 1 and 2 on the
 //                                 30 PRACTICE hospitals.
 //   runs/lessons.json             engine/learning.py. Lessons on the 20 GATE hospitals.
 //   runs/guidance.json            engine/guidance.py. The model rewriting its own
 //                                 instructions, on the same 20 gate hospitals.
+//   runs/final-results.json       engine/evaluate.py --suite final. All 5 versions
+//                                 on the 30 FINAL-EXAM hospitals, run once. It does
+//                                 not exist until the final run; then the page
+//                                 shows it with no code change.
 //
 // What the engine's numbers mean (read from engine/evaluate.py and learning.py):
 //   safe_fix   true when the ONE proposed set of rules passed the checker: the
@@ -75,8 +79,31 @@ export type GateRound = {
   passedCases: string[];
 };
 
+/** One version on the final exam. */
+export type FinalVersion = {
+  id: VersionId;
+  name: string;
+  question: string;
+  variant: string;
+  metrics: PracticeMetrics;
+};
+
+/**
+ * The final exam: all 5 versions on the 30 final-exam hospitals, run once.
+ * The file does not say which final hospitals have no safe fix (that answer
+ * file stays private), so there is no "of N that have one" here.
+ */
+export type FinalExam = {
+  hospitals: number;
+  model: string;
+  maxTries: number;
+  versions: FinalVersion[];
+};
+
 export type ResultsPage = {
   model: string;
+  /** null until runs/final-results.json exists. */
+  final: FinalExam | null;
   engineCommit: string;
   gate: {
     hospitals: number;
@@ -112,6 +139,7 @@ const VERSIONS: { id: VersionId; variant: string; name: string; question: string
   },
 ];
 const BASELINES = ["isolate", "math"];
+const FINAL_HOSPITALS = 30;
 
 // ---------- checks ----------
 
@@ -396,15 +424,113 @@ function loadGate(lessonsData: unknown, guidanceData: unknown, answersData: unkn
   };
 }
 
+// ---------- final-results.json ----------
+
+function loadFinal(data: unknown, model: string, usedIds: Set<string>): FinalExam | null {
+  if (data === null) return null; // the final run has not happened yet
+  const F = "runs/final-results.json";
+  const fail = (w: string, p: string): never => {
+    throw new ResultsFileError(F, w, p);
+  };
+  if (!isObj(data)) fail("the file", "must be one JSON object");
+  const d = data as Record<string, unknown>;
+  if (d.suite !== "final") fail("suite", 'must be "final"');
+  if (!isText(d.model)) fail("model", "must be the model name");
+  if (d.model !== model) fail("model", `is ${d.model}, but lessons.json and guidance.json used ${model}`);
+  if (!isCount(d.max_tries) || d.max_tries < 1) fail("max_tries", "must be a whole number, 1 or more");
+  const maxTries = d.max_tries as number;
+  if (!isObj(d.variants)) fail("variants", "must be an object");
+  const variants = d.variants as Record<string, unknown>;
+  const keys = Object.keys(variants);
+  const names = VERSIONS.map((v) => v.variant);
+  if (keys.length !== names.length || !names.every((k) => keys.includes(k)))
+    fail("variants", `must be exactly ${names.join(", ")} (found: ${keys.join(", ")})`);
+
+  let hospitalIds: string[] | null = null;
+  const versions = VERSIONS.map((ver): FinalVersion => {
+    const w = `variants.${ver.variant}`;
+    const v = variants[ver.variant];
+    if (!isObj(v) || !isObj(v.metrics) || !Array.isArray(v.cases)) fail(w, "must have metrics and cases");
+    const vv = v as { metrics: Record<string, unknown>; cases: unknown[] };
+    const m = vv.metrics;
+    for (const f of ["cases", "safe_fixes", "first_try", "care_services_broken"])
+      if (!isCount(m[f])) fail(`${w}.metrics.${f}`, "must be a whole number");
+    for (const f of ["average_tries", "seconds"]) if (!isNum(m[f])) fail(`${w}.metrics.${f}`, "must be a number");
+    if (vv.cases.length !== FINAL_HOSPITALS || m.cases !== FINAL_HOSPITALS)
+      fail(w, `must have ${FINAL_HOSPITALS} cases, one per final-exam hospital`);
+    const isBaseline = BASELINES.includes(ver.variant);
+
+    const seen: string[] = [];
+    let safe = 0,
+      first = 0,
+      tries = 0,
+      secs = 0,
+      broken = 0;
+    vv.cases.forEach((c, i) => {
+      const cw = `${w}.cases[${i}]`;
+      if (!isObj(c)) fail(cw, "must be an object");
+      const cc = c as Record<string, unknown>;
+      if (!isText(cc.hospital)) fail(`${cw}.hospital`, "must be a hospital id");
+      const id = cc.hospital as string;
+      if (seen.includes(id)) fail(`${cw}.hospital`, `${id} is listed twice`);
+      // The final exam must be hospitals the AI never saw while learning.
+      if (usedIds.has(id)) fail(`${cw}.hospital`, `${id} is a practice or gate hospital, not a final-exam one`);
+      seen.push(id);
+      if (typeof cc.safe_fix !== "boolean" || typeof cc.first_try !== "boolean")
+        fail(cw, "safe_fix and first_try must be true or false");
+      if (!isCount(cc.tries) || cc.tries < 1 || cc.tries > maxTries) fail(`${cw}.tries`, `must be from 1 to ${maxTries}`);
+      // The two simple versions make one fix, with no retries.
+      if (isBaseline && cc.tries !== 1) fail(`${cw}.tries`, "must be 1 for a version with no AI");
+      if (!isNum(cc.seconds) || !isCount(cc.care_services_broken)) fail(cw, "seconds and care_services_broken must be numbers");
+      if (cc.first_try !== (cc.safe_fix && cc.tries === 1)) fail(`${cw}.first_try`, "must be true only for a safe fix on try 1");
+      // With one try, a safe fix breaks nothing. (AI versions add up every
+      // try, so a fix that passed on a later try can still count earlier ones.)
+      if (cc.safe_fix && cc.tries === 1 && (cc.care_services_broken as number) > 0)
+        fail(cw, "a safe fix on try 1 cannot break care services");
+      safe += cc.safe_fix ? 1 : 0;
+      first += cc.first_try ? 1 : 0;
+      tries += cc.tries as number;
+      secs += cc.seconds as number;
+      broken += cc.care_services_broken as number;
+    });
+    // Every version must be scored on the same 30 hospitals.
+    const sorted = [...seen].sort();
+    if (hospitalIds === null) hospitalIds = sorted;
+    else if (sorted.some((id, i) => id !== hospitalIds![i]))
+      fail(w, `must use the same ${FINAL_HOSPITALS} hospitals as variants.${VERSIONS[0].variant}`);
+
+    // The totals must match the rows (engine/evaluate.py, summarize).
+    const expect: [string, number][] = [
+      ["safe_fixes", safe],
+      ["first_try", first],
+      ["care_services_broken", broken],
+      ["average_tries", round3(tries / FINAL_HOSPITALS)],
+    ];
+    for (const [f, n] of expect) if (m[f] !== n) fail(`${w}.metrics.${f}`, `is ${m[f]}, but the rows add up to ${n}`);
+    if (Math.abs((m.seconds as number) - secs) > 0.002)
+      fail(`${w}.metrics.seconds`, `is ${m.seconds}, but the rows add up to ${round3(secs)}`);
+
+    return { ...ver, metrics: m as PracticeMetrics };
+  });
+
+  return { hospitals: FINAL_HOSPITALS, model: d.model as string, maxTries, versions };
+}
+
 export function loadResults(files: {
   practice: unknown;
   practiceAnswers: unknown;
   lessons: unknown;
   guidance: unknown;
   gateAnswers: unknown;
+  /** runs/final-results.json, or null when it does not exist yet. */
+  final: unknown;
 }): ResultsPage {
   const gate = loadGate(files.lessons, files.guidance, files.gateAnswers);
-  return { ...gate, practice: loadPractice(files.practice, files.practiceAnswers) };
+  const practice = loadPractice(files.practice, files.practiceAnswers);
+  const usedIds = new Set(
+    [files.practiceAnswers, files.gateAnswers].flatMap((a) => (a as Answer[]).map((x) => x.id)),
+  );
+  return { ...gate, final: loadFinal(files.final, gate.model, usedIds), practice };
 }
 
 // ---------- plain-English notes, made only from the numbers ----------
@@ -504,8 +630,9 @@ export function whatThisMeans(r: ResultsPage): string[] {
     );
   }
 
-  // AI vs math, honestly, with the set named.
-  if (math.status === "practice") {
+  // AI vs math, honestly, with the set named. Once the final exam has run, its
+  // own AI vs math sentence (same hospitals for both) replaces this one.
+  if (math.status === "practice" && !r.final) {
     out.push(
       `The AI is still far behind math. On the gate set, its best score is ${Math.max(...rs.map((x) => x.score))} of ${g.hospitals} (${g.possible} have a safe fix). ` +
         `Math only found every safe fix on the practice set (${math.metrics.safe_fixes} of ${p.solvable}). These are different hospital sets, and math was not run on the gate set.`,
@@ -520,6 +647,44 @@ export function whatThisMeans(r: ResultsPage): string[] {
     );
   }
 
-  out.push("The final exam has not been run yet, so there are no numbers yet for AI versions 3, 4 and 5.");
-  return out;
+  const f = r.final;
+  if (!f) {
+    out.push("The final exam has not been run yet, so there are no numbers yet for AI versions 3, 4 and 5.");
+    return out;
+  }
+
+  // Final exam: the 30 hospitals no version saw before, each version run once.
+  // These come first, because they are the main result.
+  const fin: string[] = [];
+  const [fu, fm, fa, fl, fg] = f.versions.map((v) => v.metrics);
+  const change = (before: number, after: number) =>
+    after > before
+      ? `raised its score from ${before} to ${after}`
+      : after < before
+        ? `lowered its score from ${before} to ${after}`
+        : `did not change its score (${before} both times)`;
+  fin.push(
+    `On the ${f.hospitals} final-exam hospitals, which were never used for practice, lessons or the gate, the safe fixes found were: ` +
+      `unplugging ${fu.safe_fixes}, math only ${fm.safe_fixes}, AI with no learning ${fa.safe_fixes}, AI + lessons ${fl.safe_fixes}, ` +
+      `and AI + lessons + own instructions ${fg.safe_fixes}.`,
+  );
+  fin.push(
+    `On the final exam, adding lessons to the AI ${change(fa.safe_fixes, fl.safe_fixes)}. ` +
+      `Adding its own instructions on top ${change(fl.safe_fixes, fg.safe_fixes)}. ` +
+      `Each version was run once on ${f.hospitals} hospitals, so a difference of a few hospitals may be chance.`,
+  );
+  const bestAi = Math.max(fa.safe_fixes, fl.safe_fixes, fg.safe_fixes);
+  fin.push(
+    bestAi < fm.safe_fixes
+      ? `The best AI version found ${bestAi} safe fixes on the final exam, and math only found ${fm.safe_fixes}. On these made-up hospitals, the AI did not beat math.`
+      : bestAi === fm.safe_fixes
+        ? `The best AI version found ${bestAi} safe fixes on the final exam, the same as math only.`
+        : `The best AI version found ${bestAi} safe fixes on the final exam, more than math only (${fm.safe_fixes}).`,
+  );
+  fin.push(
+    `Patient-care services the proposed fixes would have broken on the final exam: unplugging ${fu.care_services_broken}, math only ${fm.care_services_broken}, ` +
+      `and the AI versions ${fa.care_services_broken}, ${fl.care_services_broken} and ${fg.care_services_broken}. ` +
+      `The check rejected every fix that broke one, so none of those counted as safe.`,
+  );
+  return [...fin, ...out];
 }
