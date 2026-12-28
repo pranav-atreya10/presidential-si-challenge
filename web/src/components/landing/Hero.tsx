@@ -27,7 +27,7 @@ export default function Hero() {
       <div className="lg:col-span-6">
         <p className="rise-in font-mono text-[11px] tracking-[0.04em] text-muted" style={delay(0)}>
           <span className="text-fg">01</span>
-          <span className="text-subtle"> · </span>HOSPITAL NETWORK DEFENSE
+          <span className="text-subtle"> · </span>NETWORK CONTAINMENT
         </p>
         <h1
           id="hero-title"
@@ -36,15 +36,15 @@ export default function Hero() {
         >
           Trap the hacker.
           <br />
-          <span className="text-muted">Keep care running.</span>
+          <span className="text-muted">Keep services running.</span>
         </h1>
         <p
           className="rise-in mt-8 max-w-[50ch] text-[16px] leading-[1.6] text-muted text-pretty sm:text-[17px]"
           style={delay(120)}
         >
-          When a hacker gets into a hospital network, AutoPatch works out which connections to cut, proves
-          with math that nurses can still reach patient charts and medicine pumps, and learns from every fix
-          that failed.
+          AutoPatch checks proposed cuts against two requirements in a simulated network: protected zones
+          stay out of reach, and listed services stay connected. The hospital case study shows the checker
+          and human approval in action.
         </p>
         <div className="rise-in mt-10 flex flex-wrap items-center gap-x-8 gap-y-5" style={delay(180)}>
           <div>

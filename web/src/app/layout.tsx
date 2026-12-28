@@ -21,7 +21,7 @@ const mono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "AutoPatch",
   description:
-    "AutoPatch traps a hacker inside a made-up hospital network, checks that patient care still works, and learns from fixes that failed.",
+    "AutoPatch verifies network containment and required service connections in simulation. The public demo uses a hospital case study.",
 };
 
 export const viewport: Viewport = {

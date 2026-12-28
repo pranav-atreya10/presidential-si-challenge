@@ -7,7 +7,7 @@ export default function SimulationLabel() {
         <span aria-hidden className="size-1.5 shrink-0 border border-subtle" />
         <span className="min-w-0">
           <span className="text-fg">SIMULATION ONLY</span> <span className="text-subtle">·</span> made-up
-          hospital networks <span className="text-subtle">·</span> no real patient data
+          networks <span className="text-subtle">·</span> no operational data
         </span>
       </div>
     </div>

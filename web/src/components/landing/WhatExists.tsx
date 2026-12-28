@@ -15,9 +15,9 @@ const ROWS: { name: string; href?: string; does: string; we: string }[] = [
   },
   {
     name: "PACE",
-    href: "https://web.njit.edu/~zy8/assets/pdf/SamDaliri2025.pdf",
-    does: "AI writes firewall rules, math checks them",
-    we: "We protect a list of patient-care needs",
+    href: "https://doi.org/10.1109/BigData66926.2025.11401967",
+    does: "Checks proposed firewall rules against safety conditions and feeds back failures",
+    we: "We check whether a compromise is contained and each listed care connection stays open",
   },
   {
     name: "Network repair agents",
@@ -26,15 +26,16 @@ const ROWS: { name: string; href?: string; does: string; we: string }[] = [
     we: "We trap a hacker, and keep what we learn",
   },
   {
-    name: "AIxCC and code patchers",
-    does: "Find and fix bugs in code",
-    we: "We do not touch code",
+    name: "MITRE segmentation research",
+    href: "https://patents.google.com/patent/US12034758B2/en",
+    does: "Describes containing a compromise while preserving required mission connections",
+    we: "We apply containment and availability checks to a simulated hospital with explicit care needs",
   },
   {
-    name: "Hospital isolation products",
-    href: "https://www.elisity.com/blog/preventing-ransomware-through-microsegmentation-2025-guide-to-zero-trust-network-defense",
-    does: "Cut off hacked machines",
-    we: "We prove care still works before cutting",
+    name: "PRECEPT",
+    href: "https://arxiv.org/abs/2611.33519",
+    does: "Keeps written security guidance for coding agents if it improves evaluation results",
+    we: "We use a separate gate to test short lessons about simulated network decisions",
   },
 ];
 
@@ -50,7 +51,7 @@ export default function WhatExists() {
             Similar tools exist. <span className="text-muted">Here is how ours is different.</span>
           </>
         }
-        lead="We would rather say this ourselves. These projects already pair AI with a checker, or cut off hacked machines."
+        lead="Prior work covers verified firewall rules, containment that preserves required connections, and lessons that face a separate evaluation."
       />
 
       <div className="lg:col-span-12">
@@ -98,8 +99,8 @@ export default function WhatExists() {
         <CornerMarks />
         <p className="font-mono text-[11px] text-muted">OUR CLAIM</p>
         <p className="mt-4 text-[22px] leading-[1.35] font-light tracking-[-0.015em] text-balance sm:text-[28px]">
-          &ldquo;We did not find another system that combines these three things: trapping a live attacker, proving
-          patient care keeps running, and learning only from lessons that pass a test.&rdquo;
+          AutoPatch combines these ideas in a network simulation. It checks containment and required
+          connections together. The team evaluated that approach in synthetic hospital scenarios.
         </p>
       </blockquote>
     </section>
