@@ -33,6 +33,15 @@ const plus = (
   </span>
 );
 
+function BigHead({ title, lead }: { title: string; lead: string }) {
+  return (
+    <div className="mb-6">
+      <p className="text-[34px] leading-[1.08] font-light tracking-[-0.02em] text-fg sm:text-[44px]">{title}</p>
+      <p className="mt-3 max-w-[60ch] text-[18px] leading-[1.5] text-muted text-pretty">{lead}</p>
+    </div>
+  );
+}
+
 export default function ResultsPage() {
   const r = currentResults;
   const g = r.gate;
@@ -108,6 +117,10 @@ export default function ResultsPage() {
       {/* 1. Learning chart */}
       <section aria-labelledby="learning-h" className="rise-in grid gap-8 lg:grid-cols-12" style={delay(200)}>
         <div className="min-w-0 lg:col-span-8">
+          <BigHead
+            title="How it learns"
+            lead={`A lesson is kept only if the score on ${g.hospitals} test hospitals goes up. The first lesson took it from ${g.rounds[0].score} right answers to ${g.inUse[g.inUse.length - 1]}.`}
+          />
           <h2 id="learning-h" className={sectionHead}>
             <span>
               01 <span className="text-subtle">·</span> GATE SCORE BY ROUND
@@ -191,6 +204,12 @@ export default function ResultsPage() {
 
       {/* 2 (3 with the final exam). Five versions: real practice numbers for 1 and 2, none on practice for 3 to 5 */}
       <section aria-labelledby="versions-h" className="rise-in mt-16" style={delay(260)}>
+        {p.versions[0].status === "practice" && p.versions[1].status === "practice" && (
+          <BigHead
+            title="Unplugging vs. checking with math"
+            lead={`On ${p.hospitals} practice hospitals, just unplugging the hacked computer broke ${p.versions[0].metrics.care_services_broken} patient-care services. The math-checked version broke ${p.versions[1].metrics.care_services_broken}.`}
+          />
+        )}
         <h2 id="versions-h" className={sectionHead}>
           <span>
             {num.versions} <span className="text-subtle">·</span> FIVE VERSIONS

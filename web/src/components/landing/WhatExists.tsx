@@ -57,11 +57,11 @@ export default function WhatExists() {
       <div className="lg:col-span-12">
         <div
           data-reveal
-          className="hidden grid-cols-[1fr_1.4fr_1.6fr] gap-6 border-b border-line pb-3 font-mono text-[11px] text-subtle md:grid"
+          className="hidden grid-cols-[1fr_1.4fr_1.6fr] gap-6 border-b border-line pb-3 text-[18px] font-medium text-fg md:grid"
         >
-          <span>ALREADY EXISTS</span>
-          <span>WHAT IT DOES</span>
-          <span>WHAT WE DO DIFFERENTLY</span>
+          <span>Already built by others</span>
+          <span>What it does</span>
+          <span>What AutoPatch adds</span>
         </div>
         <ul>
           {ROWS.map((r, i) => (
