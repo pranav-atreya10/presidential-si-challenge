@@ -52,10 +52,10 @@ export default function Hero() {
             <p className="mt-3 font-mono text-[11px] text-subtle">No sign-in. Runs in your browser.</p>
           </div>
           <Link
-            href="/results"
+            href="/briefing"
             className="self-start pt-3.5 text-[15px] text-fg underline decoration-line-strong underline-offset-[6px] transition-colors duration-150 hover:decoration-fg focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-accent"
           >
-            See the results
+            Walk through the demo
           </Link>
         </div>
       </div>

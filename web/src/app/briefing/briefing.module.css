@@ -1,0 +1,62 @@
+.page {
+  --paper: #f5f8ee;
+  --ink: #1a3032;
+  --muted: #465e5b;
+  --line: #acbdb0;
+  --care: #17634a;
+  --risk: #a03833;
+  color: var(--ink);
+  background: var(--paper);
+  flex: 1;
+}
+.content { max-width: 1376px; margin: 0 auto; padding: clamp(1.25rem, 5vw, 4.5rem); }
+.intro { margin-bottom: clamp(1.75rem, 4vw, 3.75rem); }
+.intro > p:first-child { color: var(--care); font-weight: 700; }
+.intro h1 {
+  font-family: Georgia, serif;
+  font-size: clamp(3rem, 8.5vw, 7.1rem);
+  line-height: .96;
+  letter-spacing: -.072em;
+  margin: .45rem 0 1rem;
+}
+.summary { max-width: 57ch; color: var(--muted); font-size: clamp(1rem, 2vw, 1.23rem); }
+.board { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.2fr); gap: clamp(1.2rem, 4vw, 3rem); align-items: center; }
+.scene { border-top: 2px solid var(--ink); }
+.steps { display: flex; flex-wrap: wrap; gap: .4rem; padding: .85rem 0; }
+.steps button, .controls button { font: inherit; font-size: .86rem; padding: .55rem .72rem; color: var(--ink); cursor: pointer; border: 1px solid var(--line); background: transparent; }
+.steps button[aria-current] { background: #f8e48c; border-color: var(--ink); font-weight: 700; }
+.steps button:focus-visible, .controls button:focus-visible, .evidence a:focus-visible { outline: 2px solid #215e8a; outline-offset: 3px; }
+.story { min-height: 15rem; padding: .8rem 0 1.2rem; }
+.story h2, .evidence h2 { font-family: Georgia, serif; font-weight: 700; font-size: clamp(1.6rem, 3vw, 2.55rem); line-height: 1.06; letter-spacing: -.035em; }
+.story p { margin: .8rem 0 1.1rem; max-width: 49ch; color: var(--muted); }
+.status { display: flex; flex-wrap: wrap; gap: .8rem 1.5rem; }
+.status dt { font-size: .78rem; color: var(--muted); }
+.status dd { font-weight: 700; color: var(--risk); }
+.status dd[data-ok="true"] { color: var(--care); }
+.controls { display: flex; gap: .5rem; }
+.controls button:last-child { color: white; background: var(--ink); border-color: var(--ink); }
+.controls button:disabled { opacity: .48; cursor: default; }
+.figure { margin: 0; border: 1px solid var(--line); box-shadow: 5px 5px #d6e1d4; background: #e9f0e6; }
+.map { position: relative; aspect-ratio: 620 / 360; overflow: hidden; background-image: radial-gradient(#9fac9f 1px, transparent 1px); background-size: 18px 18px; }
+.path { height: 4px; position: absolute; transform-origin: 0 50%; color: #5a756b; }
+.path[data-kind="risk"] { color: var(--risk); }
+.path[data-kind="care"] { color: var(--care); }
+.path[data-kind="cut"] { color: #4f605a; }
+.stroke { display: block; height: 100%; border-top: 3px solid currentColor; transform-origin: left; animation: pencil-in .55s both cubic-bezier(.22,.68,.39,1); }
+.path[data-kind="cut"] .stroke { border-top-style: dashed; opacity: .65; }
+.cut { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); font: bold 1.2rem/1 sans-serif; color: #8b312d; background: #f7ece0; padding: .1rem .3rem; border-radius: 36% 41% 35% 42%; }
+.node { position: absolute; transform: translate(-50%, -50%) rotate(-1.5deg); padding: clamp(.3rem, 1vw, .65rem); white-space: nowrap; font-size: clamp(.63rem, 1.35vw, 1rem); font-weight: 750; border: 2px solid var(--ink); border-radius: 6px 12px 8px 11px; background: #fbfff2; box-shadow: 2px 2px #9bb1a1; transition: background-color .25s; }
+.node[data-risk="true"] { background: #fae2d9; border-color: var(--risk); color: #7d322b; }
+.figure figcaption { border-top: 1px solid var(--line); font-size: .82rem; padding: .75rem 1rem; color: var(--muted); }
+.evidence { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 3rem; margin-top: 3.3rem; border-top: 1px solid var(--line); padding-top: 1.5rem; }
+.evidence h2 { font-size: 1.45rem; }
+.evidence p { color: var(--muted); margin: .5rem 0; max-width: 52ch; }
+.evidence a { color: var(--care); text-decoration: underline; text-underline-offset: .2em; font-weight: 700; }
+@keyframes pencil-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (max-width: 840px) {
+  .board { grid-template-columns: 1fr; }
+  .figure { grid-row: 1; }
+  .story { min-height: auto; }
+}
+@media (max-width: 510px) { .evidence { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .stroke { animation: none; } .node { transition: none; } }
